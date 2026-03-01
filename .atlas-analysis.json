@@ -1,0 +1,145 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Storybook for React Native",
+  "projectDescription": "A tool for developing and testing React Native UI components in isolation with an on-device storybook interface.",
+  "theme": "palm",
+  "primaryColor": "#FF4785",
+  "lightColor": "#FFC0CB",
+  "darkColor": "#C9284D",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Installation",
+            "pages": [
+              "installation/expo",
+              "installation/expo-router",
+              "installation/react-native-cli",
+              "installation/repack",
+              "installation/manual-setup"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/writing-stories",
+              "concepts/decorators-and-parameters",
+              "concepts/addons",
+              "concepts/testing-with-stories"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/metro-config",
+              "configuration/storybook-ui",
+              "configuration/websockets",
+              "configuration/feature-flags",
+              "configuration/cli-options"
+            ]
+          },
+          {
+            "group": "Addons",
+            "pages": [
+              "addons/overview",
+              "addons/controls",
+              "addons/actions",
+              "addons/backgrounds",
+              "addons/notes"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/development-workflows",
+              "guides/sharing-storybook",
+              "guides/portable-stories",
+              "guides/mcp-integration"
+            ]
+          },
+          {
+            "group": "Migration",
+            "pages": [
+              "migration/v9-to-v10",
+              "migration/v8-to-v9",
+              "migration/older-versions"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core API",
+            "pages": [
+              "api/storybook-config",
+              "api/start",
+              "api/types"
+            ]
+          },
+          {
+            "group": "Metro Integration",
+            "pages": [
+              "api/with-storybook",
+              "api/metro-options"
+            ]
+          },
+          {
+            "group": "UI Configuration",
+            "pages": [
+              "api/get-storybook-ui",
+              "api/theming"
+            ]
+          },
+          {
+            "group": "Addon APIs",
+            "pages": [
+              "api/addon-controls",
+              "api/addon-actions",
+              "api/addon-backgrounds",
+              "api/addon-notes"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "On-device component development and testing",
+    "Component Story Format (CSF) with TypeScript support",
+    "Dynamic story discovery via Metro bundler",
+    "Live preview with hot module replacement",
+    "Interactive controls for component props",
+    "Cross-device synchronization via WebSockets",
+    "Portable stories for unit testing",
+    "Full Expo and React Native CLI support"
+  ],
+  "publicApiSurface": [
+    "start() - Initialize Storybook UI",
+    "prepareStories() - Prepare story modules",
+    "getProjectAnnotations() - Get project-level decorators and parameters",
+    "updateView() - Update the current view",
+    "withStorybook() - Metro config wrapper",
+    "StorybookPlugin() - Re.Pack/Rspack plugin",
+    "getStorybookUI() - Get Storybook UI component with options",
+    "@storybook/addon-ondevice-controls - Dynamic prop controls",
+    "@storybook/addon-ondevice-actions - Action logging",
+    "@storybook/addon-ondevice-backgrounds - Background switcher",
+    "@storybook/addon-ondevice-notes - Story documentation",
+    "Meta - Story metadata type",
+    "StoryObj - Story object type",
+    "Preview - Preview configuration type",
+    "Decorator - Story decorator type",
+    "StorybookConfig - Main configuration interface"
+  ]
+}
