@@ -1,0 +1,143 @@
+---
+title: withStorybook()
+description: API reference for the withStorybook Metro configuration wrapper function
+---
+
+Configures Metro bundler to work with Storybook in React Native. This function wraps a Metro configuration to enable Storybook usage.
+
+## Signature
+
+```typescript
+function withStorybook(
+  config: MetroConfig,
+  options?: WithStorybookOptions
+): MetroConfig
+```
+
+## Parameters
+
+<ParamField path="config" type="MetroConfig" required>
+  The Metro bundler configuration to be modified. This should be a valid Metro config object that includes resolver, transformer, and other Metro-specific options.
+</ParamField>
+
+<ParamField path="options" type="WithStorybookOptions">
+  Options to customize the Storybook configuration. See [Metro Options](/api/metro-options) for detailed options.
+</ParamField>
+
+## Returns
+
+<ResponseField name="config" type="MetroConfig">
+  The modified Metro configuration with Storybook support enabled.
+</ResponseField>
+
+## Usage
+
+### Basic Usage (Expo)
+
+For basic usage with all defaults:
+
+```javascript
+// metro.config.js
+const { getDefaultConfig } = require('expo/metro-config');
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+const config = getDefaultConfig(__dirname);
+
+module.exports = withStorybook(config);
+```
+
+### With Custom Options
+
+Configure Storybook with custom options:
+
+```javascript
+// metro.config.js
+const { getDefaultConfig } = require('expo/metro-config');
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+const path = require('path');
+
+const projectRoot = __dirname;
+const config = getDefaultConfig(projectRoot);
+
+module.exports = withStorybook(config, {
+  configPath: path.resolve(projectRoot, './.rnstorybook'),
+  websockets: { port: 7007, host: 'localhost' },
+  useJs: false,
+  docTools: true,
+  liteMode: false,
+});
+```
+
+### Conditional Storybook (Production)
+
+Disable Storybook in production builds:
+
+```javascript
+// metro.config.js
+const { getDefaultConfig } = require('expo/metro-config');
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+const config = getDefaultConfig(__dirname);
+
+module.exports = withStorybook(config, {
+  enabled: process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === "true",
+});
+```
+
+### React Native CLI
+
+```javascript
+// metro.config.js
+const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+const defaultConfig = getDefaultConfig(__dirname);
+const config = {};
+
+const finalConfig = mergeConfig(defaultConfig, config);
+
+module.exports = withStorybook(finalConfig, {
+  enabled: process.env.STORYBOOK_ENABLED === 'true',
+  configPath: path.resolve(__dirname, './.rnstorybook'),
+  websockets: {
+    port: 7007,
+    host: 'localhost',
+  },
+});
+```
+
+### WebSocket Configuration
+
+Enable WebSocket server for syncing stories across devices:
+
+```javascript
+module.exports = withStorybook(config, {
+  websockets: {
+    port: 7007,
+    host: 'localhost',
+  },
+});
+
+// Or use 'auto' to automatically detect LAN IP
+module.exports = withStorybook(config, {
+  websockets: 'auto',
+});
+```
+
+## Behavior
+
+When `enabled: true` (default):
+- Enables `unstable_allowRequireContext` in Metro transformer
+- Configures resolver for proper package exports and Storybook modules
+- Automatically generates `storybook.requires.ts/js` file
+- Optionally starts WebSocket server for remote story control
+
+When `enabled: false`:
+- Removes all Storybook modules from bundle by resolving them as empty
+- Replaces config folder index file with a stub
+- Reduces bundle size by excluding Storybook dependencies
+
+## Related
+
+- [Metro Options](/api/metro-options) - Detailed configuration options
+- [Getting Started](/intro/getting-started) - Setup guide

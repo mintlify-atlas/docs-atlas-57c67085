@@ -1,0 +1,337 @@
+---
+title: WebSocket Configuration
+description: Enable remote control and synchronization of Storybook instances
+---
+
+WebSocket support allows you to remotely control your on-device Storybook from a browser or external tools. This enables real-time synchronization between multiple Storybook instances.
+
+## Overview
+
+The WebSocket server provides:
+
+- **Remote story selection**: Control which story is displayed from external tools
+- **Event broadcasting**: Send custom events to all connected clients
+- **Story index API**: Fetch the list of all available stories
+- **MCP support**: AI agent integration for component documentation (experimental)
+
+## Metro Configuration
+
+Enable WebSockets in your Metro configuration:
+
+```javascript metro.config.js
+const { getDefaultConfig } = require('expo/metro-config');
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+const config = getDefaultConfig(__dirname);
+
+module.exports = withStorybook(config, {
+  websockets: 'auto',
+});
+```
+
+### WebSocket Options
+
+```typescript
+interface WebsocketsOptions {
+  port?: number;
+  host?: string;
+}
+```
+
+<ParamField path="port" type="number" default="7007">
+  The port the WebSocket server will listen on.
+
+  ```javascript
+  withStorybook(config, {
+    websockets: { port: 7007 },
+  });
+  ```
+</ParamField>
+
+<ParamField path="host" type="string" default="localhost">
+  The host the WebSocket server will bind to.
+
+  Set to `'auto'` to automatically use your local IP address for LAN connections.
+
+  ```javascript
+  // Auto-detect host IP
+  withStorybook(config, {
+    websockets: 'auto',
+  });
+
+  // Specific host
+  withStorybook(config, {
+    websockets: { host: '0.0.0.0', port: 7007 },
+  });
+  ```
+
+  <Note>
+    When `host` is `'auto'`, the server binds to all network interfaces and automatically detects your local IP address for the client connection.
+  </Note>
+</ParamField>
+
+## Client Configuration
+
+Enable WebSocket connections in your app:
+
+```typescript index.tsx
+import { start } from '@storybook/react-native';
+
+const view = start({
+  annotations,
+  storyEntries,
+});
+
+const StorybookUI = view.getStorybookUI({
+  enableWebsockets: true,
+  host: 'localhost',
+  port: 7007,
+});
+
+export default StorybookUI;
+```
+
+### Client Options
+
+<ParamField path="enableWebsockets" type="boolean" default="false">
+  Enable WebSocket connections to the server.
+
+  ```typescript
+  view.getStorybookUI({
+    enableWebsockets: true,
+  });
+  ```
+</ParamField>
+
+<ParamField path="host" type="string" default="Platform dependent">
+  The WebSocket server host to connect to.
+
+  - **Android emulator**: Defaults to `10.0.2.2` (host machine)
+  - **iOS simulator & physical devices**: Defaults to `localhost`
+
+  If WebSockets are configured in Metro config, this value is automatically injected.
+
+  ```typescript
+  view.getStorybookUI({
+    enableWebsockets: true,
+    host: '192.168.1.100', // Your computer's IP
+  });
+  ```
+</ParamField>
+
+<ParamField path="port" type="number" default="7007">
+  The WebSocket server port to connect to.
+
+  If WebSockets are configured in Metro config, this value is automatically injected.
+
+  ```typescript
+  view.getStorybookUI({
+    enableWebsockets: true,
+    port: 7007,
+  });
+  ```
+</ParamField>
+
+<ParamField path="secured" type="boolean" default="false">
+  Use secure WebSocket connections (`wss://` instead of `ws://`).
+
+  ```typescript
+  view.getStorybookUI({
+    enableWebsockets: true,
+    secured: true,
+  });
+  ```
+</ParamField>
+
+<ParamField path="query" type="string" default="undefined">
+  Optional query string to append to the WebSocket URL.
+
+  ```typescript
+  view.getStorybookUI({
+    enableWebsockets: true,
+    query: 'token=abc123',
+  });
+  ```
+</ParamField>
+
+## Server API
+
+The WebSocket server provides several HTTP endpoints:
+
+### GET /index.json
+
+Returns the story index with all available stories.
+
+```bash
+curl http://localhost:7007/index.json
+```
+
+Response:
+
+```json
+{
+  "v": 5,
+  "entries": {
+    "button--primary": {
+      "type": "story",
+      "id": "button--primary",
+      "name": "Primary",
+      "title": "Button",
+      "importPath": "./components/Button.stories.tsx",
+      "tags": ["story"]
+    }
+  }
+}
+```
+
+### POST /send-event
+
+Sends an event to all connected WebSocket clients.
+
+```bash
+curl -X POST http://localhost:7007/send-event \
+  -H "Content-Type: application/json" \
+  -d '{"type":"setCurrentStory","args":[{"storyId":"button--primary"}]}'
+```
+
+<Note>
+  This endpoint requires WebSockets to be enabled. It returns a 503 error if WebSockets are disabled.
+</Note>
+
+### WebSocket Connection
+
+Connect to `ws://localhost:7007` for real-time bidirectional communication.
+
+```javascript
+const ws = new WebSocket('ws://localhost:7007');
+
+ws.onmessage = (event) => {
+  const message = JSON.parse(event.data);
+  console.log('Received:', message);
+};
+
+ws.send(JSON.stringify({
+  type: 'setCurrentStory',
+  args: [{ storyId: 'button--primary' }]
+}));
+```
+
+The server broadcasts all received messages to all connected clients (except the sender).
+
+## Examples
+
+### Complete Configuration
+
+```javascript metro.config.js
+const { getDefaultConfig } = require('expo/metro-config');
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+const config = getDefaultConfig(__dirname);
+
+module.exports = withStorybook(config, {
+  websockets: {
+    port: 7007,
+    host: 'localhost',
+  },
+});
+```
+
+```typescript index.tsx
+import { start } from '@storybook/react-native';
+
+const view = start({ annotations, storyEntries });
+
+const StorybookUI = view.getStorybookUI({
+  enableWebsockets: true,
+  host: 'localhost',
+  port: 7007,
+});
+
+export default StorybookUI;
+```
+
+### Auto Configuration (Recommended)
+
+Use `'auto'` to automatically configure WebSockets with sensible defaults:
+
+```javascript metro.config.js
+module.exports = withStorybook(config, {
+  websockets: 'auto',
+});
+```
+
+The server will:
+- Listen on port 7007
+- Auto-detect your local IP address
+- Inject the configuration into your app automatically
+
+### LAN Testing
+
+Test your Storybook on physical devices over your local network:
+
+```javascript metro.config.js
+module.exports = withStorybook(config, {
+  websockets: {
+    port: 7007,
+    host: '0.0.0.0', // Bind to all interfaces
+  },
+});
+```
+
+```typescript index.tsx
+const StorybookUI = view.getStorybookUI({
+  enableWebsockets: true,
+  host: '192.168.1.100', // Your computer's LAN IP
+  port: 7007,
+});
+```
+
+## Troubleshooting
+
+### Port Already in Use
+
+If you see the error:
+
+```
+[Storybook] Port 7007 is already in use. The channel server will not start.
+```
+
+Another instance is already running. Either:
+- Stop the other instance
+- Use a different port
+
+```javascript
+withStorybook(config, {
+  websockets: { port: 7008 },
+});
+```
+
+### Connection Failed
+
+If WebSocket connections fail:
+
+1. **Check the host**: Ensure the host is reachable from your device
+2. **Firewall**: Verify your firewall allows connections on the WebSocket port
+3. **Network**: Ensure both devices are on the same network (for LAN testing)
+
+### Android Emulator
+
+The Android emulator uses a special IP address to reach the host machine:
+
+```typescript
+view.getStorybookUI({
+  enableWebsockets: true,
+  host: '10.0.2.2', // Host machine from Android emulator
+  port: 7007,
+});
+```
+
+## Heartbeat
+
+The WebSocket server sends a ping message every 10 seconds to keep connections alive:
+
+```json
+{"type": "ping", "args": []}
+```
+
+Clients don't need to respond to ping messages.

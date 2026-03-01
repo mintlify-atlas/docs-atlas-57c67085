@@ -1,0 +1,341 @@
+---
+title: UI Configuration
+description: Configure the on-device Storybook UI and rendering options
+---
+
+The Storybook UI can be configured through the `getStorybookUI` method, which provides options for customizing the on-device interface, WebSocket connections, and story persistence.
+
+## Basic Usage
+
+```typescript index.tsx
+import { start } from '@storybook/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const view = start({
+  annotations,
+  storyEntries,
+});
+
+const StorybookUI = view.getStorybookUI({
+  storage: {
+    getItem: AsyncStorage.getItem,
+    setItem: AsyncStorage.setItem,
+  },
+});
+
+export default StorybookUI;
+```
+
+## Configuration Options
+
+```typescript
+interface Params {
+  onDeviceUI?: boolean;
+  hasStoryWrapper?: boolean;
+  enableWebsockets?: boolean;
+  query?: string;
+  host?: string;
+  port?: number;
+  secured?: boolean;
+  initialSelection?: InitialSelection;
+  shouldPersistSelection?: boolean;
+  theme?: ThemePartial;
+  storage?: Storage;
+  CustomUIComponent?: SBUI;
+}
+```
+
+### Options
+
+<ParamField path="onDeviceUI" type="boolean" default="true">
+  Whether to show the on-device Storybook UI.
+
+  When `false`, only renders the story component without navigation controls.
+
+  ```typescript
+  view.getStorybookUI({
+    onDeviceUI: false,
+  });
+  ```
+
+  <Note>
+    Set to `false` if you want to render stories in your own custom navigation.
+  </Note>
+</ParamField>
+
+<ParamField path="hasStoryWrapper" type="boolean" default="true">
+  Set as `false` to disable the wrapper around the story view.
+
+  ```typescript
+  view.getStorybookUI({
+    hasStoryWrapper: false,
+  });
+  ```
+
+  <Warning>
+    This option may be removed in the future for a better solution.
+  </Warning>
+</ParamField>
+
+<ParamField path="enableWebsockets" type="boolean" default="false">
+  Enable WebSockets for the Storybook server to remotely control Storybook.
+
+  This allows you to control the on-device Storybook from a browser or external tools.
+
+  ```typescript
+  view.getStorybookUI({
+    enableWebsockets: true,
+    host: 'localhost',
+    port: 7007,
+  });
+  ```
+
+  See [WebSocket Configuration](/configuration/websockets) for details.
+</ParamField>
+
+<ParamField path="query" type="string" default="undefined">
+  Optional query string to append to the WebSocket connection URL.
+
+  ```typescript
+  view.getStorybookUI({
+    enableWebsockets: true,
+    query: 'token=abc123',
+  });
+  ```
+</ParamField>
+
+<ParamField path="host" type="string" default="Platform dependent">
+  The host for the WebSocket server.
+
+  - **Android emulator**: Defaults to `10.0.2.2` (host machine from emulator)
+  - **iOS simulator & physical devices**: Defaults to `localhost`
+
+  ```typescript
+  view.getStorybookUI({
+    enableWebsockets: true,
+    host: '192.168.1.100', // Your local IP
+  });
+  ```
+
+  <Note>
+    If you configured WebSockets in Metro config, the host is automatically injected via `globalThis.STORYBOOK_WEBSOCKET.host`.
+  </Note>
+</ParamField>
+
+<ParamField path="port" type="number" default="7007">
+  The port for the WebSocket server.
+
+  ```typescript
+  view.getStorybookUI({
+    enableWebsockets: true,
+    port: 7007,
+  });
+  ```
+
+  <Note>
+    If you configured WebSockets in Metro config, the port is automatically injected via `globalThis.STORYBOOK_WEBSOCKET.port`.
+  </Note>
+</ParamField>
+
+<ParamField path="secured" type="boolean" default="false">
+  Whether to use secure WebSocket connections (`wss://` instead of `ws://`).
+
+  ```typescript
+  view.getStorybookUI({
+    enableWebsockets: true,
+    secured: true,
+  });
+  ```
+</ParamField>
+
+<ParamField path="initialSelection" type="InitialSelection" default="undefined">
+  The initial story to display when Storybook loads.
+
+  Can be a story ID string or an object with `kind` and `name`.
+
+  ```typescript
+  // Using story ID
+  view.getStorybookUI({
+    initialSelection: 'button--primary',
+  });
+
+  // Using kind and name
+  view.getStorybookUI({
+    initialSelection: {
+      kind: 'Button',
+      name: 'Primary',
+    },
+  });
+  ```
+
+  <Note>
+    The `kind` is the default export name or `storiesOf("name")` name. The `name` is the named export or `.add("name")` name.
+  </Note>
+</ParamField>
+
+<ParamField path="shouldPersistSelection" type="boolean" default="true">
+  Whether to persist story selection between app restarts.
+
+  When `true`, requires the `storage` option to be configured.
+
+  ```typescript
+  view.getStorybookUI({
+    shouldPersistSelection: true,
+    storage: {
+      getItem: AsyncStorage.getItem,
+      setItem: AsyncStorage.setItem,
+    },
+  });
+  ```
+</ParamField>
+
+<ParamField path="theme" type="ThemePartial" default="System theme">
+  Custom theme object to override the default Storybook theme.
+
+  The theme automatically switches between light and dark mode based on the device's color scheme.
+
+  ```typescript
+  view.getStorybookUI({
+    theme: {
+      backgroundColor: '#1a1a1a',
+      primaryColor: '#ff4785',
+    },
+  });
+  ```
+
+  See [@storybook/react-native-theming](https://www.npmjs.com/package/@storybook/react-native-theming) for available theme properties.
+</ParamField>
+
+<ParamField path="storage" type="Storage" default="undefined">
+  Storage implementation for persisting story selection.
+
+  Required if `shouldPersistSelection` is `true`.
+
+  ```typescript
+  interface Storage {
+    getItem: (key: string) => Promise<string | null>;
+    setItem: (key: string, value: string) => Promise<void>;
+  }
+  ```
+
+  ```typescript
+  import AsyncStorage from '@react-native-async-storage/async-storage';
+
+  view.getStorybookUI({
+    storage: {
+      getItem: AsyncStorage.getItem,
+      setItem: AsyncStorage.setItem,
+    },
+  });
+  ```
+
+  <Warning>
+    You'll see a warning in the console if `shouldPersistSelection` is `true` but `storage` is not provided.
+  </Warning>
+</ParamField>
+
+<ParamField path="CustomUIComponent" type="SBUI" default="undefined">
+  Custom UI component to use instead of the default Storybook UI.
+
+  This allows you to create a completely custom interface for navigating stories.
+
+  ```typescript
+  const CustomUI = ({ story, storyHash, setStory, children, theme }) => (
+    <View>
+      <MyCustomNavigation stories={storyHash} onSelect={setStory} />
+      {children}
+    </View>
+  );
+
+  view.getStorybookUI({
+    CustomUIComponent: CustomUI,
+  });
+  ```
+
+  The `children` prop contains the rendered story component.
+</ParamField>
+
+## Examples
+
+### Complete Configuration
+
+```typescript index.tsx
+import { start } from '@storybook/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const view = start({
+  annotations,
+  storyEntries,
+});
+
+const StorybookUI = view.getStorybookUI({
+  onDeviceUI: true,
+  enableWebsockets: true,
+  host: 'localhost',
+  port: 7007,
+  shouldPersistSelection: true,
+  storage: {
+    getItem: AsyncStorage.getItem,
+    setItem: AsyncStorage.setItem,
+  },
+  initialSelection: 'button--primary',
+  theme: {
+    backgroundColor: '#1a1a1a',
+  },
+});
+
+export default StorybookUI;
+```
+
+### Headless Mode (No UI)
+
+```typescript
+const StorybookUI = view.getStorybookUI({
+  onDeviceUI: false,
+  hasStoryWrapper: false,
+  enableWebsockets: true,
+});
+```
+
+### Custom Theme
+
+```typescript
+import { darkTheme } from '@storybook/react-native';
+
+const StorybookUI = view.getStorybookUI({
+  theme: {
+    ...darkTheme,
+    primaryColor: '#ff4785',
+    backgroundColor: '#000000',
+  },
+  storage: {
+    getItem: AsyncStorage.getItem,
+    setItem: AsyncStorage.setItem,
+  },
+});
+```
+
+## Deep Linking
+
+Storybook automatically handles deep links to specific stories:
+
+```typescript
+// Deep link URL format
+YOUR_APP_SCHEME://storybook?STORYBOOK_STORY_ID=button--primary
+```
+
+When a deep link is received, Storybook will navigate to the specified story if it exists in your story index.
+
+<Note>
+  Deep linking works automatically. No additional configuration is needed beyond setting up your app's URL scheme.
+</Note>
+
+## Storage Key
+
+Storybook stores the last opened story ID using the key:
+
+```typescript
+const RN_STORYBOOK_STORAGE_KEY = 'lastOpenedStory';
+```
+
+This value is stored in the provided `storage` implementation (typically AsyncStorage).

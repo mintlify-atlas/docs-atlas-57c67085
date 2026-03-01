@@ -1,122 +1,129 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Storybook for React Native",
+  "theme": "palm",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#FF4785",
+    "light": "#FFC0CB",
+    "dark": "#C9284D"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/storybookjs/react-native"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/storybookjs/react-native"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "quickstart"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Installation",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "installation/expo",
+              "installation/expo-router",
+              "installation/react-native-cli",
+              "installation/repack",
+              "installation/manual-setup"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Core Concepts",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "concepts/writing-stories",
+              "concepts/decorators-and-parameters",
+              "concepts/addons",
+              "concepts/testing-with-stories"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Configuration",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "configuration/metro-config",
+              "configuration/storybook-ui",
+              "configuration/websockets",
+              "configuration/feature-flags",
+              "configuration/cli-options"
+            ]
+          },
+          {
+            "group": "Addons",
+            "pages": [
+              "addons/overview",
+              "addons/controls",
+              "addons/actions",
+              "addons/backgrounds",
+              "addons/notes"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/development-workflows",
+              "guides/sharing-storybook",
+              "guides/portable-stories",
+              "guides/mcp-integration"
+            ]
+          },
+          {
+            "group": "Migration",
+            "pages": [
+              "migration/v9-to-v10",
+              "migration/v8-to-v9",
+              "migration/older-versions"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "API Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Core API",
             "pages": [
-              "api-reference/introduction"
+              "api/storybook-config",
+              "api/start",
+              "api/types"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Metro Integration",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "api/with-storybook",
+              "api/metro-options"
+            ]
+          },
+          {
+            "group": "UI Configuration",
+            "pages": [
+              "api/get-storybook-ui",
+              "api/theming"
+            ]
+          },
+          {
+            "group": "Addon APIs",
+            "pages": [
+              "api/addon-controls",
+              "api/addon-actions",
+              "api/addon-backgrounds",
+              "api/addon-notes"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

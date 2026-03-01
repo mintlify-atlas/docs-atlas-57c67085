@@ -1,0 +1,225 @@
+---
+title: Expo Router Setup
+description: Set up Storybook in an Expo project using Expo Router file-based navigation
+---
+
+This guide covers setting up Storybook in Expo projects that use Expo Router for file-based navigation.
+
+## Installation
+
+<Steps>
+  <Step title="Run CLI Init">
+    Use the Storybook CLI to initialize Storybook in your project:
+
+    <CodeGroup>
+      ```bash npm
+      npm create storybook -- --type react_native --yes
+      ```
+
+      ```bash yarn
+      yarn create storybook --type react_native --yes
+      ```
+
+      ```bash pnpm
+      pnpm create storybook --type react_native --yes
+      ```
+    </CodeGroup>
+
+    When prompted, choose **recommended** and then **native**.
+  </Step>
+
+  <Step title="Install Dependencies">
+    Storybook's default UI depends on `react-native-reanimated` and `react-native-worklets`. If they're not already installed:
+
+    <CodeGroup>
+      ```bash npm
+      npx expo install --fix react-native-reanimated react-native-worklets
+      ```
+
+      ```bash yarn
+      npx expo install --fix react-native-reanimated react-native-worklets
+      ```
+
+      ```bash pnpm
+      npx expo install --fix react-native-reanimated react-native-worklets
+      ```
+    </CodeGroup>
+
+    <Note>
+    Expo handles the babel plugin configuration automatically.
+    </Note>
+  </Step>
+
+  <Step title="Configure Metro">
+    Generate a metro config file if you don't have one:
+
+    ```bash
+    npx expo@latest customize metro.config.js
+    ```
+
+    Wrap your config with `withStorybook`, using `EXPO_PUBLIC_STORYBOOK_ENABLED` to control inclusion:
+
+    ```js metro.config.js
+    const { getDefaultConfig } = require('expo/metro-config');
+    const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+    /** @type {import('expo/metro-config').MetroConfig} */
+    const config = getDefaultConfig(__dirname);
+
+    module.exports = withStorybook(config, {
+      enabled: process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true',
+    });
+    ```
+  </Step>
+
+  <Step title="Create Storybook Route">
+    Create a route group for Storybook:
+
+    ```tsx app/(storybook)/index.tsx
+    export { default } from '../../.rnstorybook';
+    ```
+  </Step>
+
+  <Step title="Configure Layout">
+    The layout configuration depends on your project's navigation structure. Choose the pattern that matches your app:
+
+    <Tabs>
+      <Tab title="Stack-based Layout">
+        Move your existing app routes into a route group (e.g., `app/(pages)/`):
+
+        ```
+        app/
+        ├── _layout.tsx
+        ├── (storybook)/
+        │   └── index.tsx
+        └── (pages)/
+            └── index.tsx    # existing app entry point moved here
+        ```
+
+        Update the root layout:
+
+        ```tsx app/_layout.tsx
+        import { Stack } from 'expo-router';
+
+        const storybookEnabled = process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true';
+
+        export const unstable_settings = {
+          initialRouteName: storybookEnabled ? '(storybook)/index' : '(pages)/index',
+        };
+
+        export default function RootLayout() {
+          return (
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Protected guard={storybookEnabled}>
+                <Stack.Screen name="(storybook)/index" />
+              </Stack.Protected>
+              <Stack.Screen name="(pages)/index" />
+            </Stack>
+          );
+        }
+        ```
+      </Tab>
+
+      <Tab title="Tabs-based Layout">
+        Keep your existing `(tabs)/` group and add the `(storybook)/` group alongside it:
+
+        ```
+        app/
+        ├── _layout.tsx
+        ├── (storybook)/
+        │   └── index.tsx
+        └── (tabs)/
+            ├── _layout.tsx
+            ├── index.tsx
+            └── ...
+        ```
+
+        Update the root layout:
+
+        ```tsx app/_layout.tsx
+        import { Stack } from 'expo-router';
+
+        const storybookEnabled = process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true';
+
+        export const unstable_settings = {
+          anchor: storybookEnabled ? '(storybook)' : '(tabs)',
+          initialRouteName: storybookEnabled ? '(storybook)' : '(tabs)',
+        };
+
+        export default function RootLayout() {
+          return (
+            <Stack>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Protected guard={storybookEnabled}>
+                <Stack.Screen name="(storybook)/index" options={{ headerShown: false }} />
+              </Stack.Protected>
+            </Stack>
+          );
+        }
+        ```
+      </Tab>
+    </Tabs>
+
+    <Note>
+    The `unstable_settings` ensures your app opens directly to Storybook when `EXPO_PUBLIC_STORYBOOK_ENABLED` is set.
+    </Note>
+  </Step>
+
+  <Step title="Add NPM Scripts">
+    Add convenience scripts to your `package.json`:
+
+    ```json package.json
+    {
+      "scripts": {
+        "storybook": "EXPO_PUBLIC_STORYBOOK_ENABLED='true' expo start",
+        "storybook:ios": "EXPO_PUBLIC_STORYBOOK_ENABLED='true' expo start --ios",
+        "storybook:android": "EXPO_PUBLIC_STORYBOOK_ENABLED='true' expo start --android"
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Run Storybook">
+    Start your app with Storybook enabled:
+
+    <CodeGroup>
+      ```bash npm
+      npm run storybook
+      ```
+
+      ```bash yarn
+      yarn storybook
+      ```
+
+      ```bash pnpm
+      pnpm storybook
+      ```
+    </CodeGroup>
+  </Step>
+</Steps>
+
+## Video Tutorial
+
+Watch this video tutorial for a visual walkthrough of the setup process:
+
+<iframe
+  width="560"
+  style={{ maxWidth: '95%' }}
+  height="315"
+  src="https://www.youtube.com/embed/egBqrYg0AIg"
+  title="Expo Router + Storybook Setup"
+  frameBorder="0"
+  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  allowFullScreen
+></iframe>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Writing Stories" icon="pen" href="/concepts/writing-stories">
+    Learn how to write your first story
+  </Card>
+  <Card title="Metro Configuration" icon="gear" href="/configuration/metro-config">
+    Explore advanced Metro config options
+  </Card>
+</CardGroup>

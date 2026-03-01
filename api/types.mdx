@@ -1,0 +1,497 @@
+---
+title: 'Core Types'
+description: 'TypeScript types for writing stories in Storybook React Native'
+---
+
+Core TypeScript types for defining stories, metadata, decorators, and preview configuration in Storybook React Native. These types are re-exported from `@storybook/react` for compatibility.
+
+## Meta
+
+Defines metadata for a component's stories including the component itself, default args, arg types, decorators, and parameters.
+
+### Type Definition
+
+```typescript
+import type { Meta } from '@storybook/react-native';
+
+type Meta<T = any> = {
+  title?: string;
+  component?: T;
+  args?: Partial<ComponentProps<T>>;
+  argTypes?: ArgTypes;
+  decorators?: Decorator[];
+  parameters?: Parameters;
+  // ... and more
+};
+```
+
+### Usage
+
+<CodeGroup>
+```typescript Basic Example
+import type { Meta } from '@storybook/react-native';
+import { Button } from './Button';
+
+const meta = {
+  component: Button,
+  args: {
+    title: 'Click Me',
+  },
+} satisfies Meta<typeof Button>;
+
+export default meta;
+```
+
+```typescript With All Options
+import type { Meta } from '@storybook/react-native';
+import { ThemedCard, AppThemeProvider } from './ThemedCard';
+
+const meta = {
+  title: 'Components/ThemedCard',
+  component: ThemedCard,
+  args: {
+    title: 'Card Title',
+    description: 'Card description',
+  },
+  argTypes: {
+    variant: {
+      control: 'select',
+      options: ['primary', 'secondary'],
+    },
+  },
+  decorators: [
+    (Story) => (
+      <AppThemeProvider>
+        <Story />
+      </AppThemeProvider>
+    ),
+  ],
+  parameters: {
+    backgrounds: {
+      default: 'light',
+    },
+  },
+} satisfies Meta<typeof ThemedCard>;
+
+export default meta;
+```
+</CodeGroup>
+
+### Key Properties
+
+<ParamField path="title" type="string">
+  Optional custom title for the story group in the navigation. If omitted, the title is auto-generated from the file path.
+  
+  Example: `'Components/Button'`
+</ParamField>
+
+<ParamField path="component" type="React.ComponentType<T>" required>
+  The React component being documented. Used for auto-generating arg types and controls.
+</ParamField>
+
+<ParamField path="args" type="Partial<ComponentProps<T>>">
+  Default argument values shared by all stories. Individual stories can override these.
+</ParamField>
+
+<ParamField path="argTypes" type="ArgTypes">
+  Configuration for controls, including control types, options, and labels.
+  
+  <Expandable title="Example">
+  ```typescript
+  argTypes: {
+    variant: {
+      control: 'select',
+      options: ['primary', 'secondary', 'tertiary'],
+    },
+    size: {
+      control: 'radio',
+      options: ['small', 'medium', 'large'],
+    },
+  }
+  ```
+  </Expandable>
+</ParamField>
+
+<ParamField path="decorators" type="Decorator[]">
+  Array of decorators to wrap all stories. Useful for adding providers, themes, or layout containers.
+</ParamField>
+
+<ParamField path="parameters" type="Parameters">
+  Additional metadata and configuration options passed to addons and the Storybook runtime.
+</ParamField>
+
+---
+
+## StoryObj
+
+Defines an individual story with its args, parameters, and other configuration. Used with `Meta` to create type-safe stories.
+
+### Type Definition
+
+```typescript
+import type { StoryObj, Meta } from '@storybook/react-native';
+
+type StoryObj<T = Meta> = {
+  args?: T extends Meta<infer C> ? Partial<ComponentProps<C>> : any;
+  parameters?: Parameters;
+  decorators?: Decorator[];
+  render?: (args: any, context: StoryContext) => React.ReactElement;
+  play?: (context: PlayFunctionContext) => Promise<void>;
+  // ... and more
+};
+```
+
+### Usage
+
+<CodeGroup>
+```typescript Basic Stories
+import type { Meta, StoryObj } from '@storybook/react-native';
+import { Button } from './Button';
+
+const meta = {
+  component: Button,
+} satisfies Meta<typeof Button>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Primary: Story = {
+  args: {
+    title: 'Sign In',
+  },
+};
+
+export const Disabled: Story = {
+  args: {
+    title: 'Sign In',
+    disabled: true,
+  },
+};
+```
+
+```typescript With Custom Render
+import type { Meta, StoryObj } from '@storybook/react-native';
+import { View } from 'react-native';
+import { Button } from './Button';
+
+const meta = {
+  component: Button,
+} satisfies Meta<typeof Button>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const InContainer: Story = {
+  args: {
+    title: 'Click Me',
+  },
+  render: (args) => (
+    <View style={{ padding: 20, backgroundColor: '#f0f0f0' }}>
+      <Button {...args} />
+    </View>
+  ),
+};
+```
+</CodeGroup>
+
+### Key Properties
+
+<ParamField path="args" type="Partial<ComponentProps<T>>">
+  Arguments (props) for this specific story. Merged with default args from Meta.
+</ParamField>
+
+<ParamField path="parameters" type="Parameters">
+  Story-specific parameters that override Meta-level parameters.
+</ParamField>
+
+<ParamField path="decorators" type="Decorator[]">
+  Story-specific decorators that wrap only this story.
+</ParamField>
+
+<ParamField path="render" type="(args: any, context: StoryContext) => React.ReactElement">
+  Custom render function to control how the story is rendered. Receives args and context.
+</ParamField>
+
+<ParamField path="play" type="(context: PlayFunctionContext) => Promise<void>">
+  Function to run interactions after the story renders. Note: Play functions are experimental in React Native.
+</ParamField>
+
+---
+
+## Preview
+
+Defines global configuration for all stories including decorators, parameters, and global types.
+
+### Type Definition
+
+```typescript
+import type { Preview } from '@storybook/react-native';
+
+type Preview = {
+  decorators?: Decorator[];
+  parameters?: Parameters;
+  globalTypes?: GlobalTypes;
+  // ... and more
+};
+```
+
+### Usage
+
+```typescript title=".storybook/preview.tsx"
+import type { Preview } from '@storybook/react-native';
+import { View } from 'react-native';
+
+const preview: Preview = {
+  decorators: [
+    (Story) => (
+      <View style={{ padding: 16 }}>
+        <Story />
+      </View>
+    ),
+  ],
+  parameters: {
+    controls: {
+      matchers: {
+        color: /(background|color)$/i,
+        date: /Date$/i,
+      },
+    },
+    backgrounds: {
+      default: 'light',
+      values: [
+        { name: 'light', value: '#F8F8F8' },
+        { name: 'dark', value: '#333333' },
+      ],
+    },
+  },
+};
+
+export default preview;
+```
+
+### Key Properties
+
+<ParamField path="decorators" type="Decorator[]">
+  Global decorators applied to all stories. These run before any story-level or meta-level decorators.
+</ParamField>
+
+<ParamField path="parameters" type="Parameters">
+  Global parameters available to all stories. Story and meta-level parameters can override these.
+</ParamField>
+
+<ParamField path="globalTypes" type="GlobalTypes">
+  Defines global variables that can be controlled from the toolbar.
+</ParamField>
+
+---
+
+## Decorator
+
+A function that wraps stories to add extra rendering context, such as providers, themes, or layout containers.
+
+### Type Definition
+
+```typescript
+import type { Decorator } from '@storybook/react-native';
+
+type Decorator<TArgs = Args> = (
+  Story: React.ComponentType,
+  context: StoryContext<TArgs>
+) => React.ReactElement;
+```
+
+### Usage
+
+<CodeGroup>
+```typescript Simple Decorator
+import type { Decorator } from '@storybook/react-native';
+import { View } from 'react-native';
+
+const withPadding: Decorator = (Story) => (
+  <View style={{ padding: 20 }}>
+    <Story />
+  </View>
+);
+
+export default withPadding;
+```
+
+```typescript Context-Aware Decorator
+import type { Decorator, Meta } from '@storybook/react-native';
+import { AppThemeProvider } from './ThemeProvider';
+
+const withTheme: Meta['decorators'] = [
+  (Story, { globals }) => {
+    const theme = globals.backgrounds?.value === 'dark' ? 'dark' : 'light';
+    
+    return (
+      <AppThemeProvider theme={theme}>
+        <Story />
+      </AppThemeProvider>
+    );
+  },
+];
+
+const meta = {
+  component: MyComponent,
+  decorators: withTheme,
+} satisfies Meta<typeof MyComponent>;
+```
+</CodeGroup>
+
+### Parameters
+
+<ParamField path="Story" type="React.ComponentType" required>
+  The story component to be wrapped. Render this within your decorator.
+</ParamField>
+
+<ParamField path="context" type="StoryContext<TArgs>">
+  Context object containing story metadata, args, globals, parameters, and more.
+  
+  <Expandable title="Key Context Properties">
+    <ResponseField name="args" type="TArgs">
+      The current args (props) for the story.
+    </ResponseField>
+    <ResponseField name="globals" type="Globals">
+      Global variables like backgrounds, viewport, etc.
+    </ResponseField>
+    <ResponseField name="parameters" type="Parameters">
+      Parameters from Meta and Story configuration.
+    </ResponseField>
+    <ResponseField name="id" type="string">
+      Unique story identifier.
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Story display name.
+    </ResponseField>
+    <ResponseField name="title" type="string">
+      Story group title.
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+---
+
+## Additional Types
+
+Other types exported from `@storybook/react-native`:
+
+### StoryFn
+
+```typescript
+import type { StoryFn } from '@storybook/react-native';
+
+// Legacy story format (prefer StoryObj)
+type StoryFn<TArgs = Args> = (args: TArgs, context: StoryContext<TArgs>) => React.ReactElement;
+```
+
+### Args
+
+```typescript
+import type { Args } from '@storybook/react-native';
+
+// Generic args object
+type Args = Record<string, any>;
+```
+
+### ArgTypes
+
+```typescript
+import type { ArgTypes } from '@storybook/react-native';
+
+// Configuration for controls
+type ArgTypes = Record<string, ArgType>;
+```
+
+### Parameters
+
+```typescript
+import type { Parameters } from '@storybook/react-native';
+
+// Story parameters
+type Parameters = Record<string, any>;
+```
+
+### Loader
+
+```typescript
+import type { Loader } from '@storybook/react-native';
+
+// Function to load data before story renders
+type Loader<TArgs = Args> = (
+  context: StoryContext<TArgs>
+) => Promise<Record<string, any>>;
+```
+
+## Complete Example
+
+```typescript title="Button.stories.tsx"
+import type { Meta, StoryObj, Decorator } from '@storybook/react-native';
+import { View } from 'react-native';
+import { fn } from 'storybook/test';
+import { Button } from './Button';
+
+// Define a decorator
+const withContainer: Decorator = (Story) => (
+  <View style={{ padding: 20 }}>
+    <Story />
+  </View>
+);
+
+// Define metadata
+const meta = {
+  title: 'Components/Button',
+  component: Button,
+  decorators: [withContainer],
+  args: {
+    onPress: fn(),
+  },
+  argTypes: {
+    variant: {
+      control: 'select',
+      options: ['primary', 'secondary'],
+    },
+  },
+  parameters: {
+    backgrounds: {
+      default: 'light',
+    },
+  },
+} satisfies Meta<typeof Button>;
+
+export default meta;
+
+// Define story type
+type Story = StoryObj<typeof meta>;
+
+// Define stories
+export const Primary: Story = {
+  args: {
+    title: 'Sign In',
+    variant: 'primary',
+  },
+};
+
+export const Secondary: Story = {
+  args: {
+    title: 'Create Account',
+    variant: 'secondary',
+  },
+};
+
+export const Disabled: Story = {
+  args: {
+    title: 'Sign In',
+    disabled: true,
+  },
+};
+```
+
+## See Also
+
+- [Writing Stories](/writing-stories/introduction) - Learn how to write stories
+- [Args](/writing-stories/args) - Working with story arguments
+- [Decorators](/writing-stories/decorators) - Using and creating decorators
+- [Preview Configuration](/api/storybook-config) - Global configuration

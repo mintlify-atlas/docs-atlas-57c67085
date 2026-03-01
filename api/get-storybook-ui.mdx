@@ -1,0 +1,244 @@
+---
+title: getStorybookUI()
+description: Configure and render the Storybook UI component for React Native
+---
+
+The `getStorybookUI()` method is called on a `View` instance returned by the `start()` function. It returns a React component that renders your Storybook UI.
+
+## Usage
+
+```tsx
+import { start } from '@storybook/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const view = start({
+  annotations: [/* your preview configs */],
+  storyEntries: [/* your story specifiers */],
+});
+
+const StorybookUIRoot = view.getStorybookUI({
+  storage: {
+    getItem: AsyncStorage.getItem,
+    setItem: AsyncStorage.setItem,
+  },
+});
+
+export default StorybookUIRoot;
+```
+
+## Parameters
+
+<ParamField path="params" type="Partial<Params>" default="{}">
+  Configuration options for the Storybook UI
+
+  <ParamField path="onDeviceUI" type="boolean" default="true">
+    Enable or disable the on-device UI. When `false`, only the story component is rendered without navigation.
+  </ParamField>
+
+  <ParamField path="hasStoryWrapper" type="boolean" default="true">
+    Set as `false` to disable the wrapper around the story view.
+    
+    <Warning>This may be removed in the future for a better solution.</Warning>
+  </ParamField>
+
+  <ParamField path="enableWebsockets" type="boolean" default="false">
+    Enable websockets to allow the Storybook server to remotely control the app.
+  </ParamField>
+
+  <ParamField path="host" type="string" default="Platform-specific">
+    The host for the websocket server.
+    
+    Defaults to:
+    - Android: `10.0.2.2`
+    - iOS/other: `localhost`
+    
+    Can also be set via `globalThis.STORYBOOK_WEBSOCKET.host`
+  </ParamField>
+
+  <ParamField path="port" type="number" default="7007">
+    The port for the websocket server.
+    
+    Can also be set via `globalThis.STORYBOOK_WEBSOCKET.port`
+  </ParamField>
+
+  <ParamField path="secured" type="boolean" default="false">
+    Use `wss://` instead of `ws://` for websocket connections.
+  </ParamField>
+
+  <ParamField path="query" type="string" default="">
+    Additional query string to append to the websocket URL.
+  </ParamField>
+
+  <ParamField path="initialSelection" type="InitialSelection" default="undefined">
+    The initial story to display when Storybook loads.
+    
+    Can be either:
+    - A story ID string: `"component--story"`
+    - An object with `kind` and `name`: `{ kind: "Component", name: "Story" }`
+  </ParamField>
+
+  <ParamField path="shouldPersistSelection" type="boolean" default="true">
+    Whether to persist the selected story between app restarts using the provided storage.
+  </ParamField>
+
+  <ParamField path="storage" type="Storage" required>
+    Storage implementation for persisting story selection.
+    
+    ```tsx
+    interface Storage {
+      getItem: (key: string) => Promise<string | null>;
+      setItem: (key: string, value: string) => Promise<void>;
+    }
+    ```
+    
+    Typically use `@react-native-async-storage/async-storage`:
+    ```tsx
+    import AsyncStorage from '@react-native-async-storage/async-storage';
+    
+    storage: {
+      getItem: AsyncStorage.getItem,
+      setItem: AsyncStorage.setItem,
+    }
+    ```
+  </ParamField>
+
+  <ParamField path="theme" type="ThemePartial" default="{}">
+    Custom theme overrides to customize the appearance of Storybook.
+    
+    See [Theme Customization](/api/theming) for details.
+  </ParamField>
+
+  <ParamField path="CustomUIComponent" type="SBUI" default="undefined">
+    A custom UI component to replace the default Storybook UI.
+    
+    The component receives these props:
+    - `story`: Current story context
+    - `storyHash`: All stories organized by hierarchy
+    - `setStory`: Function to change stories
+    - `storage`: Storage instance
+    - `theme`: Applied theme
+    - `storyBackgroundColor`: Current background color (if backgrounds addon enabled)
+    - `children`: The StoryView component
+  </ParamField>
+</ParamField>
+
+## Return Value
+
+<ResponseField name="StorybookUIRoot" type="React.ComponentType<{}>">
+  A React component that renders the configured Storybook UI.
+  
+  This component should be exported as your app's root component:
+  ```tsx
+  export default StorybookUIRoot;
+  ```
+</ResponseField>
+
+## Examples
+
+### Minimal Configuration
+
+```tsx
+import { start } from '@storybook/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const view = start({
+  annotations: [/* ... */],
+  storyEntries: [/* ... */],
+});
+
+const StorybookUIRoot = view.getStorybookUI({
+  storage: {
+    getItem: AsyncStorage.getItem,
+    setItem: AsyncStorage.setItem,
+  },
+});
+
+export default StorybookUIRoot;
+```
+
+### With Websockets for Remote Control
+
+```tsx
+const StorybookUIRoot = view.getStorybookUI({
+  storage: {
+    getItem: AsyncStorage.getItem,
+    setItem: AsyncStorage.setItem,
+  },
+  enableWebsockets: true,
+  host: '192.168.1.100', // Your dev machine IP
+  port: 7007,
+});
+```
+
+### Story-Only Mode (No UI)
+
+```tsx
+const StorybookUIRoot = view.getStorybookUI({
+  onDeviceUI: false,
+  storage: {
+    getItem: AsyncStorage.getItem,
+    setItem: AsyncStorage.setItem,
+  },
+  initialSelection: 'button--primary',
+});
+```
+
+### With Initial Story
+
+```tsx
+const StorybookUIRoot = view.getStorybookUI({
+  storage: {
+    getItem: AsyncStorage.getItem,
+    setItem: AsyncStorage.setItem,
+  },
+  initialSelection: {
+    kind: 'Button',
+    name: 'Primary',
+  },
+});
+```
+
+### With Custom Theme
+
+```tsx
+import { darkTheme } from '@storybook/react-native';
+
+const StorybookUIRoot = view.getStorybookUI({
+  storage: {
+    getItem: AsyncStorage.getItem,
+    setItem: AsyncStorage.setItem,
+  },
+  theme: {
+    ...darkTheme,
+    color: {
+      ...darkTheme.color,
+      primary: '#00FF00',
+    },
+  },
+});
+```
+
+## Deep Linking Support
+
+The returned component automatically supports deep linking to specific stories using the `sbstoryid` query parameter:
+
+```
+myapp://storybook?sbstoryid=button--primary
+```
+
+Configure deep linking in your app:
+
+```json
+// app.json (Expo)
+{
+  "expo": {
+    "scheme": "myapp"
+  }
+}
+```
+
+## Related
+
+- [start()](/api/start)
+- [Theme Customization](/api/theming)
+- [Storage Setup](/getting-started/setup#storage)

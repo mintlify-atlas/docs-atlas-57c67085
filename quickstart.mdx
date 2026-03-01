@@ -1,80 +1,339 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Get up and running with Storybook for React Native in minutes
 ---
 
-## Get started in three steps
+Get Storybook for React Native running in your project with a single command.
 
-Get your documentation site running locally and make your first customization.
+<Note>
+Make sure you align your storybook dependencies to the same major version or you will see broken behaviour.
+</Note>
 
-### Step 1: Set up your local environment
+## Prerequisites
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+- Node.js 20 or higher
+- An existing React Native or Expo project
+- For Expo: Expo SDK 49 or higher
+- For React Native CLI: React Native 0.72 or higher
 
-### Step 2: Deploy your changes
+## Installation
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
+<Steps>
+  <Step title="Run the initialization command">
+    Use the Storybook CLI to automatically set up Storybook in your project:
+
+    <CodeGroup>
+    ```bash npm
+    npm create storybook@latest
+    ```
+
+    ```bash yarn
+    yarn create storybook
+    ```
+
+    ```bash pnpm
+    pnpm create storybook
+    ```
+    </CodeGroup>
+
+    The CLI will:
+    - Detect your project type (Expo or React Native CLI)
+    - Install required dependencies
+    - Create a `.rnstorybook` configuration folder
+    - Set up example stories
+  </Step>
+
+  <Step title="Update your Metro configuration">
+    Wrap your Metro config with the `withStorybook` function:
+
+    <Tabs>
+      <Tab title="Expo">
+        Create or update `metro.config.js`:
+
+        ```js metro.config.js
+        const { getDefaultConfig } = require('expo/metro-config');
+        const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+        const config = getDefaultConfig(__dirname);
+
+        module.exports = withStorybook(config);
+        ```
+      </Tab>
+
+      <Tab title="React Native CLI">
+        Update `metro.config.js`:
+
+        ```js metro.config.js
+        const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
+        const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+        const defaultConfig = getDefaultConfig(__dirname);
+        const config = {};
+
+        const finalConfig = mergeConfig(defaultConfig, config);
+
+        module.exports = withStorybook(finalConfig);
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Set up Reanimated">
+    Add the Reanimated plugin to your Babel config:
+
+    ```js babel.config.js
+    module.exports = {
+      presets: ['module:@react-native/babel-preset'],
+      plugins: [
+        // ... your other plugins
+        'react-native-reanimated/plugin', // Must be last
+      ],
+    };
+    ```
+
+    <Warning>
+    The Reanimated plugin must be the last plugin in your Babel config.
+    </Warning>
+  </Step>
+
+  <Step title="Render Storybook in your app">
+    Return Storybook's UI in your app entry point:
+
+    <Tabs>
+      <Tab title="Direct Export">
+        The simplest approach - export Storybook directly:
+
+        ```tsx App.tsx
+        export { default } from './.rnstorybook';
+        ```
+      </Tab>
+
+      <Tab title="Conditional Rendering">
+        Switch between your app and Storybook at runtime:
+
+        ```tsx App.tsx
+        import StorybookUI from './.rnstorybook';
+        import { MyApp } from './MyApp';
+
+        const isStorybook = process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true';
+
+        export default function App() {
+          return isStorybook ? <StorybookUI /> : <MyApp />;
+        }
+        ```
+      </Tab>
+
+      <Tab title="Expo Router">
+        Create a dedicated route for Storybook:
+
+        ```tsx app/storybook.tsx
+        export { default } from '../.rnstorybook';
+        ```
+
+        Then navigate to `/storybook` in your app.
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Start your app">
+    <CodeGroup>
+    ```bash Expo
+    npx expo start
+    ```
+
+    ```bash React Native CLI (iOS)
+    npm run ios
+    ```
+
+    ```bash React Native CLI (Android)
+    npm run android
+    ```
+    </CodeGroup>
+
+    You should now see Storybook's UI when you open your app!
+  </Step>
+</Steps>
+
+## Your first story
+
+The CLI creates example stories for you. Let's create a simple Button component story:
+
+### Create a component
+
+```tsx components/Button.tsx
+import React from 'react';
+import { Pressable, Text, StyleSheet } from 'react-native';
+
+interface ButtonProps {
+  text: string;
+  onPress?: () => void;
+  color?: string;
+}
+
+export const Button = ({ text, onPress, color = '#007AFF' }: ButtonProps) => {
+  return (
+    <Pressable
+      style={[styles.button, { backgroundColor: color }]}
+      onPress={onPress}
+    >
+      <Text style={styles.text}>{text}</Text>
+    </Pressable>
+  );
+};
+
+const styles = StyleSheet.create({
+  button: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  text: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});
+```
+
+### Write a story
+
+```tsx components/Button.stories.tsx
+import type { Meta, StoryObj } from '@storybook/react-native';
+import { Button } from './Button';
+
+const meta = {
+  component: Button,
+} satisfies Meta<typeof Button>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Basic: Story = {
+  args: {
+    text: 'Hello World',
+    color: '#007AFF',
+  },
+};
+
+export const Purple: Story = {
+  args: {
+    text: 'Purple Button',
+    color: '#8B5CF6',
+  },
+};
+
+export const Large: Story = {
+  args: {
+    text: 'Large Button',
+    color: '#10B981',
+  },
+};
+```
+
+### Configure story paths
+
+Update `.rnstorybook/main.ts` to tell Storybook where to find your stories:
+
+```ts .rnstorybook/main.ts
+import type { StorybookConfig } from '@storybook/react-native';
+
+const main: StorybookConfig = {
+  stories: ['../components/**/*.stories.?(ts|tsx|js|jsx)'],
+  addons: [
+    '@storybook/addon-ondevice-controls',
+    '@storybook/addon-ondevice-actions',
+  ],
+};
+
+export default main;
+```
+
+<Tip>
+Use glob patterns to match all your story files. Common patterns:
+- `../components/**/*.stories.tsx` - All stories in components directory
+- `../**/*.stories.tsx` - All stories in the project
+- `../src/**/*.stories.@(ts|tsx|js|jsx)` - Multiple extensions
+</Tip>
+
+## Add interactivity with addons
+
+Install on-device addons to add interactive controls:
+
+<CodeGroup>
+```bash npm
+npm install --save-dev @storybook/addon-ondevice-controls @storybook/addon-ondevice-actions
+```
+
+```bash yarn
+yarn add -D @storybook/addon-ondevice-controls @storybook/addon-ondevice-actions
+```
+
+```bash pnpm
+pnpm add -D @storybook/addon-ondevice-controls @storybook/addon-ondevice-actions
+```
+</CodeGroup>
+
+Register them in your `.rnstorybook/main.ts`:
+
+```ts .rnstorybook/main.ts
+import type { StorybookConfig } from '@storybook/react-native';
+
+const main: StorybookConfig = {
+  stories: ['../components/**/*.stories.?(ts|tsx|js|jsx)'],
+  addons: [
+    '@storybook/addon-ondevice-controls',
+    '@storybook/addon-ondevice-actions',
+  ],
+};
+
+export default main;
+```
+
+Now you can adjust your Button's props directly in the Storybook UI!
+
+## Troubleshooting
+
+<Accordion title="Metro bundler errors">
+  If you see Metro errors about `require.context`, make sure you've wrapped your Metro config with `withStorybook()` and restarted the Metro bundler.
 </Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+<Accordion title="Reanimated errors">
+  Ensure `react-native-reanimated/plugin` is the last plugin in your `babel.config.js` and restart your app with cache cleared: `npx expo start --clear` or `npm start -- --reset-cache`.
+</Accordion>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+<Accordion title="TypeScript errors">
+  Add the Storybook types to your `tsconfig.json`:
 
-### Step 3: Go live
+  ```json tsconfig.json
+  {
+    "compilerOptions": {
+      "types": ["@storybook/react-native/types"]
+    }
+  }
+  ```
+</Accordion>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
+<Accordion title="Stories not appearing">
+  Make sure your story file paths in `.rnstorybook/main.ts` match your actual file locations. Run the generate command to regenerate the story index: `npx sb-rn-get-stories`.
 </Accordion>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
+  <Card title="Writing stories" icon="pen" href="/concepts/writing-stories">
+    Learn the Component Story Format syntax
+  </Card>
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+  <Card title="Addons" icon="puzzle-piece" href="/addons/overview">
+    Explore available on-device addons
+  </Card>
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+  <Card title="Configuration" icon="gear" href="/configuration/metro-config">
+    Configure Metro and Storybook options
+  </Card>
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Testing" icon="flask" href="/guides/portable-stories">
+    Use stories in your unit tests
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

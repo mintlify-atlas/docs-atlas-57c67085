@@ -1,0 +1,534 @@
+---
+title: Theme Customization
+description: Customize the appearance of Storybook for React Native with themes
+---
+
+Storybook for React Native provides a comprehensive theming system built on Emotion. You can customize colors, typography, spacing, and more.
+
+## Built-in Themes
+
+Two themes are provided out of the box:
+
+```tsx
+import { theme, darkTheme } from '@storybook/react-native';
+```
+
+### Light Theme (`theme`)
+
+The default light theme with a clean, bright appearance.
+
+### Dark Theme (`darkTheme`)
+
+A dark theme optimized for low-light environments.
+
+## Applying Custom Themes
+
+Pass theme customizations to `getStorybookUI()`:
+
+```tsx
+import { darkTheme } from '@storybook/react-native';
+
+const StorybookUIRoot = view.getStorybookUI({
+  theme: {
+    ...darkTheme,
+    color: {
+      ...darkTheme.color,
+      primary: '#FF6B6B',
+    },
+  },
+  storage: { /* ... */ },
+});
+```
+
+## Theme Interface
+
+### Base Properties
+
+<ParamField path="base" type="'light' | 'dark'" required>
+  The base theme mode.
+</ParamField>
+
+### Colors
+
+<ParamField path="color" type="object">
+  Color palette configuration
+
+  <ParamField path="primary" type="string" default="#FF4785">
+    Primary brand color (coral)
+  </ParamField>
+
+  <ParamField path="secondary" type="string" default="#029CFD">
+    Secondary brand color (ocean blue)
+  </ParamField>
+
+  <ParamField path="secondaryLighter" type="string" default="rgba(2, 157, 253, 0.9)">
+    Lighter variant of secondary color
+  </ParamField>
+
+  <ParamField path="tertiary" type="string" default="#FAFBFC">
+    Tertiary color
+  </ParamField>
+
+  <ParamField path="ancillary" type="string" default="#22a699">
+    Ancillary accent color
+  </ParamField>
+
+  <ParamField path="orange" type="string" default="#FC521F">
+    Complementary orange
+  </ParamField>
+
+  <ParamField path="gold" type="string" default="#FFAE00">
+    Complementary gold
+  </ParamField>
+
+  <ParamField path="green" type="string" default="#66BF3C">
+    Complementary green
+  </ParamField>
+
+  <ParamField path="seafoam" type="string" default="#37D5D3">
+    Complementary seafoam
+  </ParamField>
+
+  <ParamField path="purple" type="string" default="#6F2CAC">
+    Complementary purple
+  </ParamField>
+
+  <ParamField path="ultraviolet" type="string" default="#2A0481">
+    Complementary ultraviolet
+  </ParamField>
+
+  <ParamField path="lightest" type="string" default="#FFFFFF">
+    Lightest monochrome shade
+  </ParamField>
+
+  <ParamField path="lighter" type="string" default="#F7FAFC">
+    Lighter monochrome shade
+  </ParamField>
+
+  <ParamField path="light" type="string" default="#EEF3F6">
+    Light monochrome shade
+  </ParamField>
+
+  <ParamField path="mediumlight" type="string" default="#ECF4F9">
+    Medium-light monochrome shade
+  </ParamField>
+
+  <ParamField path="medium" type="string" default="#D9E8F2">
+    Medium monochrome shade
+  </ParamField>
+
+  <ParamField path="mediumdark" type="string" default="#73828C">
+    Medium-dark monochrome shade
+  </ParamField>
+
+  <ParamField path="dark" type="string" default="#5C6870">
+    Dark monochrome shade
+  </ParamField>
+
+  <ParamField path="darker" type="string" default="#454E54">
+    Darker monochrome shade
+  </ParamField>
+
+  <ParamField path="darkest" type="string" default="#2E3438">
+    Darkest monochrome shade
+  </ParamField>
+
+  <ParamField path="border" type="string" default="hsla(203, 50%, 30%, 0.15)">
+    Default border color
+  </ParamField>
+
+  <ParamField path="positive" type="string" default="#66BF3C">
+    Positive/success color
+  </ParamField>
+
+  <ParamField path="negative" type="string" default="#FF4400">
+    Negative/error color
+  </ParamField>
+
+  <ParamField path="warning" type="string" default="#E69D00">
+    Warning color
+  </ParamField>
+
+  <ParamField path="critical" type="string" default="#FFFFFF">
+    Critical status color
+  </ParamField>
+
+  <ParamField path="defaultText" type="string">
+    Default text color
+  </ParamField>
+
+  <ParamField path="inverseText" type="string">
+    Inverse text color
+  </ParamField>
+
+  <ParamField path="positiveText" type="string" default="#448028">
+    Positive text color
+  </ParamField>
+
+  <ParamField path="negativeText" type="string" default="#D43900">
+    Negative text color
+  </ParamField>
+
+  <ParamField path="warningText" type="string" default="#A15C20">
+    Warning text color
+  </ParamField>
+</ParamField>
+
+### Background
+
+<ParamField path="background" type="object">
+  Background color configuration
+
+  <ParamField path="app" type="string">
+    Main app background color
+  </ParamField>
+
+  <ParamField path="bar" type="string">
+    Toolbar/bar background color
+  </ParamField>
+
+  <ParamField path="content" type="string">
+    Content area background color
+  </ParamField>
+
+  <ParamField path="preview" type="string">
+    Story preview background color
+  </ParamField>
+
+  <ParamField path="gridCellSize" type="number" default="10">
+    Grid cell size for background patterns
+  </ParamField>
+
+  <ParamField path="hoverable" type="string">
+    Background for hoverable/pressable items
+  </ParamField>
+
+  <ParamField path="positive" type="string" default="#E1FFD4">
+    Positive notification background
+  </ParamField>
+
+  <ParamField path="negative" type="string" default="#FEDED2">
+    Negative notification background
+  </ParamField>
+
+  <ParamField path="warning" type="string" default="#FFF5CF">
+    Warning notification background
+  </ParamField>
+
+  <ParamField path="critical" type="string" default="#FF4400">
+    Critical notification background
+  </ParamField>
+</ParamField>
+
+### Typography
+
+<ParamField path="typography" type="object">
+  Typography configuration
+
+  <ParamField path="weight" type="object">
+    Font weights
+    
+    <ParamField path="regular" type="string" default="'400'">
+      Regular font weight
+    </ParamField>
+    
+    <ParamField path="bold" type="string" default="'700'">
+      Bold font weight
+    </ParamField>
+  </ParamField>
+
+  <ParamField path="size" type="object">
+    Font sizes
+    
+    <ParamField path="s1" type="number" default="12">
+      Extra small text
+    </ParamField>
+    
+    <ParamField path="s2" type="number" default="14">
+      Small text
+    </ParamField>
+    
+    <ParamField path="s3" type="number" default="16">
+      Small-medium text
+    </ParamField>
+    
+    <ParamField path="m1" type="number" default="20">
+      Medium text
+    </ParamField>
+    
+    <ParamField path="m2" type="number" default="24">
+      Medium-large text
+    </ParamField>
+    
+    <ParamField path="m3" type="number" default="28">
+      Medium-extra large text
+    </ParamField>
+    
+    <ParamField path="l1" type="number" default="32">
+      Large text
+    </ParamField>
+    
+    <ParamField path="l2" type="number" default="40">
+      Extra large text
+    </ParamField>
+    
+    <ParamField path="l3" type="number" default="48">
+      Extra extra large text
+    </ParamField>
+    
+    <ParamField path="code" type="number" default="90">
+      Code text size
+    </ParamField>
+  </ParamField>
+</ParamField>
+
+### Input
+
+<ParamField path="input" type="object">
+  Input field styling
+
+  <ParamField path="background" type="string">
+    Input background color
+  </ParamField>
+
+  <ParamField path="border" type="string">
+    Input border color
+  </ParamField>
+
+  <ParamField path="borderRadius" type="number" default="4">
+    Input border radius
+  </ParamField>
+
+  <ParamField path="color" type="string">
+    Input text color
+  </ParamField>
+
+  <ParamField path="paddingHorizontal" type="number" default="10">
+    Horizontal padding inside inputs
+  </ParamField>
+
+  <ParamField path="paddingVertical" type="number" default="6">
+    Vertical padding inside inputs
+  </ParamField>
+</ParamField>
+
+### Button
+
+<ParamField path="button" type="object">
+  Button styling
+
+  <ParamField path="background" type="string">
+    Button background color
+  </ParamField>
+
+  <ParamField path="border" type="string">
+    Button border color
+  </ParamField>
+</ParamField>
+
+### Boolean
+
+<ParamField path="boolean" type="object">
+  Boolean control styling
+
+  <ParamField path="background" type="string">
+    Unselected background color
+  </ParamField>
+
+  <ParamField path="selectedBackground" type="string">
+    Selected background color
+  </ParamField>
+</ParamField>
+
+### Layout
+
+<ParamField path="layoutMargin" type="number" default="10">
+  Default margin for layout elements
+</ParamField>
+
+<ParamField path="appBorderColor" type="string">
+  Application border color
+</ParamField>
+
+<ParamField path="appBorderRadius" type="number" default="4">
+  Application border radius
+</ParamField>
+
+### Toolbar
+
+<ParamField path="barTextColor" type="string">
+  Toolbar text color
+</ParamField>
+
+<ParamField path="barHoverColor" type="string">
+  Toolbar item hover color
+</ParamField>
+
+<ParamField path="barSelectedColor" type="string">
+  Toolbar item selected color
+</ParamField>
+
+<ParamField path="barBg" type="string">
+  Toolbar background color
+</ParamField>
+
+### Branding
+
+<ParamField path="brand" type="Brand" default="undefined">
+  Custom branding configuration
+
+  <ParamField path="title" type="string">
+    Replace Storybook logo with this title
+  </ParamField>
+
+  <ParamField path="url" type="string">
+    URL to open when clicking the branded logo/title
+  </ParamField>
+
+  <ParamField path="image" type="ImageSourcePropType | ReactElement">
+    Image source to replace Storybook logo
+  </ParamField>
+
+  <ParamField path="resizeMode" type="ImageProps['resizeMode']">
+    Resize mode for brand image
+  </ParamField>
+
+  <ParamField path="target" type="string">
+    Link target attribute
+  </ParamField>
+</ParamField>
+
+<ParamField path="textMutedColor" type="string">
+  Muted text color for secondary content
+</ParamField>
+
+## Examples
+
+### Custom Brand Colors
+
+```tsx
+import { theme } from '@storybook/react-native';
+
+const StorybookUIRoot = view.getStorybookUI({
+  theme: {
+    ...theme,
+    color: {
+      ...theme.color,
+      primary: '#7C3AED',    // Purple
+      secondary: '#10B981',   // Green
+    },
+  },
+  storage: { /* ... */ },
+});
+```
+
+### Dark Theme with Custom Accents
+
+```tsx
+import { darkTheme } from '@storybook/react-native';
+
+const StorybookUIRoot = view.getStorybookUI({
+  theme: {
+    ...darkTheme,
+    color: {
+      ...darkTheme.color,
+      primary: '#F59E0B',
+      secondary: '#3B82F6',
+    },
+    background: {
+      ...darkTheme.background,
+      app: '#1F2937',
+      bar: '#111827',
+    },
+  },
+  storage: { /* ... */ },
+});
+```
+
+### Custom Typography
+
+```tsx
+import { theme } from '@storybook/react-native';
+
+const StorybookUIRoot = view.getStorybookUI({
+  theme: {
+    ...theme,
+    typography: {
+      ...theme.typography,
+      size: {
+        ...theme.typography.size,
+        s1: 14,  // Larger base text
+        s2: 16,
+        s3: 18,
+      },
+    },
+  },
+  storage: { /* ... */ },
+});
+```
+
+### Auto Light/Dark Mode
+
+The UI automatically switches between light and dark themes based on the system color scheme:
+
+```tsx
+import { useColorScheme } from 'react-native';
+import { theme, darkTheme } from '@storybook/react-native';
+
+// This happens automatically inside getStorybookUI():
+const colorScheme = useColorScheme();
+const appliedTheme = colorScheme === 'dark' ? darkTheme : theme;
+```
+
+You can customize both themes:
+
+```tsx
+import { theme, darkTheme } from '@storybook/react-native';
+
+const customTheme = {
+  light: {
+    ...theme,
+    color: { ...theme.color, primary: '#7C3AED' },
+  },
+  dark: {
+    ...darkTheme,
+    color: { ...darkTheme.color, primary: '#A78BFA' },
+  },
+};
+
+const StorybookUIRoot = view.getStorybookUI({
+  theme: customTheme.light, // Will be merged with auto-selected base
+  storage: { /* ... */ },
+});
+```
+
+## Using Emotion for Styled Components
+
+For custom UI components, you can use the theming utilities:
+
+```tsx
+import { styled, useTheme, withTheme } from '@storybook/react-native';
+import { Text } from 'react-native';
+
+// Styled component
+const StyledText = styled(Text)`
+  color: ${props => props.theme.color.primary};
+  font-size: ${props => props.theme.typography.size.s2}px;
+`;
+
+// With hook
+function MyComponent() {
+  const theme = useTheme();
+  return <Text style={{ color: theme.color.primary }}>Hello</Text>;
+}
+
+// With HOC
+const MyThemedComponent = withTheme(({ theme }) => {
+  return <Text style={{ color: theme.color.primary }}>Hello</Text>;
+});
+```
+
+## Related
+
+- [getStorybookUI()](/api/get-storybook-ui)
+- [@storybook/react-native-theming package](https://www.npmjs.com/package/@storybook/react-native-theming)

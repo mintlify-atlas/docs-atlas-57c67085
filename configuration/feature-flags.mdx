@@ -1,0 +1,286 @@
+---
+title: Feature Flags
+description: Configure experimental and optional features in Storybook
+---
+
+Storybook for React Native provides several feature flags to enable experimental functionality and customize behavior.
+
+## Main Configuration Features
+
+### On-Device Backgrounds
+
+Enable the built-in on-device backgrounds addon panel.
+
+```typescript .rnstorybook/main.ts
+import type { StorybookConfig } from '@storybook/react-native';
+
+const main: StorybookConfig = {
+  stories: ['../components/**/*.stories.?(ts|tsx|js|jsx)'],
+  addons: [],
+  features: {
+    ondeviceBackgrounds: true,
+  },
+};
+
+export default main;
+```
+
+<ParamField path="features.ondeviceBackgrounds" type="boolean" default="false">
+  Enable the on-device backgrounds addon.
+
+  When enabled, stories can configure background colors through the `backgrounds` parameter, and users can switch between them in the Storybook UI.
+
+  ```typescript Button.stories.tsx
+  export default {
+    title: 'Button',
+    component: Button,
+    parameters: {
+      backgrounds: {
+        default: 'dark',
+        options: {
+          light: { value: '#ffffff' },
+          dark: { value: '#000000' },
+          gray: { value: '#888888' },
+        },
+      },
+    },
+  };
+  ```
+
+  <Note>
+    This feature requires no additional package installation. It's built into the core package.
+  </Note>
+</ParamField>
+
+## React Native Options
+
+Configure React Native-specific runtime behavior.
+
+```typescript .rnstorybook/main.ts
+import type { StorybookConfig } from '@storybook/react-native';
+
+const main: StorybookConfig = {
+  stories: ['../components/**/*.stories.?(ts|tsx|js|jsx)'],
+  addons: [],
+  reactNative: {
+    playFn: false,
+  },
+};
+
+export default main;
+```
+
+<ParamField path="reactNative.playFn" type="boolean" default="false">
+  Whether to enable play functions in stories.
+
+  Play functions are not yet fully supported on React Native. This is a future option for when support is added.
+
+  ```typescript
+  const main: StorybookConfig = {
+    reactNative: {
+      playFn: true, // Enable play functions (experimental)
+    },
+  };
+  ```
+
+  <Warning>
+    Play functions are not yet fully supported on native platforms. Enabling this may cause issues.
+  </Warning>
+</ParamField>
+
+## Metro Configuration Features
+
+### Lite Mode
+
+Reduce bundle size by mocking out the full Storybook UI.
+
+```javascript metro.config.js
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+module.exports = withStorybook(config, {
+  liteMode: true,
+});
+```
+
+<ParamField path="liteMode" type="boolean" default="false">
+  Mock out the default Storybook UI to avoid installing heavy dependencies like:
+  - `react-native-reanimated`
+  - `react-native-gesture-handler`
+  - `react-native-safe-area-context`
+  - `@gorhom/bottom-sheet`
+
+  When enabled, you'll need to provide your own UI or use headless rendering.
+
+  ```javascript
+  withStorybook(config, {
+    liteMode: true,
+  });
+  ```
+
+  <Note>
+    Lite mode significantly reduces bundle size if you don't need the full on-device UI.
+  </Note>
+</ParamField>
+
+### Experimental MCP
+
+Enable Model Context Protocol support for AI agent integration.
+
+```javascript metro.config.js
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+module.exports = withStorybook(config, {
+  experimental_mcp: true,
+});
+```
+
+<ParamField path="experimental_mcp" type="boolean" default="false">
+  Enable MCP (Model Context Protocol) server support.
+
+  Adds an `/mcp` HTTP endpoint to the channel server, allowing AI agents like Claude Code or Cursor to:
+  - Query component documentation
+  - Browse available stories
+  - Navigate to specific stories (requires WebSockets)
+
+  ```javascript
+  withStorybook(config, {
+    experimental_mcp: true,
+    websockets: 'auto', // Optional, enables story selection
+  });
+  ```
+
+  The MCP server runs on the same port as the channel server (default 7007) and provides endpoints for AI tools to interact with your Storybook.
+
+  <Warning>
+    This is an experimental feature. The API may change in future releases.
+  </Warning>
+</ParamField>
+
+## Global Feature Flags
+
+Storybook automatically disables certain web-only features on React Native:
+
+```typescript
+globalThis.FEATURES = {
+  measure: false,
+  outline: false,
+  interactions: false,
+  viewport: false,
+  highlight: false,
+  backgrounds: false,
+};
+```
+
+These features are not yet supported (or reimplemented) in React Native. They are disabled to avoid running incompatible code.
+
+<Note>
+  These are internal flags and cannot be configured directly. Use the on-device equivalents like `ondeviceBackgrounds` instead.
+</Note>
+
+## Environment Variables
+
+### Disable Telemetry
+
+Storybook collects anonymous usage data to improve the project. Disable telemetry:
+
+```bash
+STORYBOOK_DISABLE_TELEMETRY=true
+```
+
+This prevents Storybook from sending usage statistics during development and builds.
+
+### Conditional Storybook
+
+Use environment variables to conditionally enable/disable Storybook:
+
+```javascript metro.config.js
+module.exports = withStorybook(config, {
+  enabled: process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true',
+});
+```
+
+```bash
+# Development
+EXPO_PUBLIC_STORYBOOK_ENABLED=true expo start
+
+# Production
+EXPO_PUBLIC_STORYBOOK_ENABLED=false expo build
+```
+
+## Examples
+
+### All Features Enabled
+
+```typescript .rnstorybook/main.ts
+import type { StorybookConfig } from '@storybook/react-native';
+
+const main: StorybookConfig = {
+  stories: ['../components/**/*.stories.?(ts|tsx|js|jsx)'],
+  addons: [
+    '@storybook/addon-ondevice-controls',
+    '@storybook/addon-ondevice-actions',
+    '@storybook/addon-ondevice-notes',
+  ],
+  features: {
+    ondeviceBackgrounds: true,
+  },
+  reactNative: {
+    playFn: false,
+  },
+};
+
+export default main;
+```
+
+```javascript metro.config.js
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+module.exports = withStorybook(config, {
+  websockets: 'auto',
+  experimental_mcp: true,
+  docTools: true,
+  liteMode: false,
+});
+```
+
+### Minimal Configuration
+
+```typescript .rnstorybook/main.ts
+import type { StorybookConfig } from '@storybook/react-native';
+
+const main: StorybookConfig = {
+  stories: ['../components/**/*.stories.?(ts|tsx|js|jsx)'],
+  addons: [],
+};
+
+export default main;
+```
+
+```javascript metro.config.js
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+module.exports = withStorybook(config, {
+  liteMode: true,
+  docTools: false,
+});
+```
+
+## Feature Support Matrix
+
+| Feature | Status | Package |
+|---------|--------|----------|
+| On-device Backgrounds | Stable | Core |
+| On-device Controls | Stable | `@storybook/addon-ondevice-controls` |
+| On-device Actions | Stable | `@storybook/addon-ondevice-actions` |
+| On-device Notes | Stable | `@storybook/addon-ondevice-notes` |
+| WebSockets | Stable | Core |
+| Lite Mode | Stable | Core |
+| Play Functions | Experimental | Core |
+| MCP Server | Experimental | Core |
+| Interactions | Not supported | - |
+| Viewport | Not supported | - |
+| Measure | Not supported | - |
+
+<Note>
+  Web addons like `@storybook/addon-backgrounds` are not compatible with React Native. Use the on-device equivalents instead.
+</Note>

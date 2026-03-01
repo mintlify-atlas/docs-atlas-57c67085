@@ -1,0 +1,199 @@
+---
+title: Re.Pack Setup
+description: Set up Storybook in a Re.Pack project using Rspack or Webpack
+---
+
+This guide covers setting up Storybook in React Native projects using [Re.Pack](https://re-pack.dev/) with Rspack or Webpack instead of Metro.
+
+<Note>
+For a ready-to-go starter project, check out the [RepackStorybookStarter](https://github.com/dannyhw/RepackStorybookStarter) repository.
+</Note>
+
+## Installation
+
+<Steps>
+  <Step title="Run CLI Init">
+    Use the Storybook CLI to initialize Storybook in your project:
+
+    <CodeGroup>
+      ```bash npm
+      npm create storybook -- --type react_native --yes
+      ```
+
+      ```bash yarn
+      yarn create storybook --type react_native --yes
+      ```
+
+      ```bash pnpm
+      pnpm create storybook --type react_native --yes
+      ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Install Dependencies">
+    Storybook's default UI requires both `react-native-reanimated` and `react-native-worklets`. Re.Pack projects often already have reanimated, but worklets must be installed separately:
+
+    <CodeGroup>
+      ```bash npm
+      npm install react-native-reanimated react-native-worklets
+      ```
+
+      ```bash yarn
+      yarn add react-native-reanimated react-native-worklets
+      ```
+
+      ```bash pnpm
+      pnpm add react-native-reanimated react-native-worklets
+      ```
+    </CodeGroup>
+
+    <Warning>
+    `react-native-worklets` is not bundled with reanimated and must be installed separately.
+    </Warning>
+
+    Ensure the worklets babel plugin is in your babel config as the last plugin:
+
+    ```js babel.config.js
+    module.exports = {
+      presets: [
+        // your existing preset, e.g.:
+        'module:@react-native/babel-preset',
+      ],
+      plugins: [
+        // ... any other plugins
+        'react-native-worklets/plugin', // must be last
+      ],
+    };
+    ```
+
+    <Warning>
+    The worklets plugin must be the last plugin in the array.
+    </Warning>
+  </Step>
+
+  <Step title="Configure Rspack/Webpack">
+    Add the `StorybookPlugin` to your rspack or webpack config. Use an environment variable (`STORYBOOK_ENABLED`) to control both the plugin behavior and a build-time constant:
+
+    ```js rspack.config.mjs
+    import * as Repack from '@callstack/repack';
+    import rspack from '@rspack/core';
+    import { StorybookPlugin } from '@storybook/react-native/repack/withStorybook';
+
+    const storybookEnabled = process.env.STORYBOOK_ENABLED === 'true';
+
+    export default Repack.defineRspackConfig({
+      // ... your existing config
+      resolve: {
+        ...Repack.getResolveOptions({
+          enablePackageExports: true, // required for storybook package resolution
+        }),
+      },
+      plugins: [
+        new Repack.RepackPlugin(),
+        new rspack.DefinePlugin({
+          STORYBOOK_ENABLED: JSON.stringify(storybookEnabled),
+        }),
+        new StorybookPlugin({
+          enabled: storybookEnabled,
+          websockets: 'auto',
+        }),
+        // ... your other plugins
+      ],
+    });
+    ```
+
+    <Warning>
+    `enablePackageExports: true` is required for rspack to correctly resolve Storybook's package exports (e.g., `@storybook/react-native/preview`). Without it, imports from Storybook packages will fail.
+    </Warning>
+
+    <Note>
+    Unlike Metro setup, there's no need to configure `require.context` support — rspack handles it natively.
+    </Note>
+  </Step>
+
+  <Step title="Create Entrypoint">
+    Conditionally render Storybook based on the `STORYBOOK_ENABLED` build-time constant:
+
+    ```tsx App.tsx
+    import StorybookUI from './.rnstorybook';
+
+    declare const STORYBOOK_ENABLED: boolean;
+
+    export default function App() {
+      if (STORYBOOK_ENABLED) {
+        return <StorybookUI />;
+      }
+
+      // Your existing app code here
+      return (
+        // ...
+      );
+    }
+    ```
+
+    <Note>
+    The `declare const` tells TypeScript about the global that rspack's `DefinePlugin` injects. When `STORYBOOK_ENABLED` is `false`, rspack dead-code-eliminates the Storybook branch entirely.
+    </Note>
+  </Step>
+
+  <Step title="Add NPM Scripts">
+    Add convenience scripts to your `package.json`:
+
+    ```json package.json
+    {
+      "scripts": {
+        "storybook": "STORYBOOK_ENABLED='true' react-native start",
+        "storybook:ios": "STORYBOOK_ENABLED='true' react-native run-ios",
+        "storybook:android": "STORYBOOK_ENABLED='true' react-native run-android"
+      }
+    }
+    ```
+
+    <Note>
+    Replace `react-native` with `rock` if your project uses Rock CLI.
+    </Note>
+  </Step>
+
+  <Step title="Run Storybook">
+    Start your app with Storybook enabled:
+
+    <CodeGroup>
+      ```bash npm
+      npm run storybook
+      ```
+
+      ```bash yarn
+      yarn storybook
+      ```
+
+      ```bash pnpm
+      pnpm storybook
+      ```
+    </CodeGroup>
+  </Step>
+</Steps>
+
+## StorybookPlugin Options
+
+The `StorybookPlugin` accepts the following options:
+
+| Option             | Type               | Default            | Description                                                       |
+| ------------------ | ------------------ | ------------------ | ----------------------------------------------------------------- |
+| `enabled`          | `boolean`          | `true`             | Strip Storybook from bundle when `false`                          |
+| `configPath`       | `string`           | `'./.rnstorybook'` | Storybook config directory                                        |
+| `useJs`            | `boolean`          | `false`            | Generate `.js` instead of `.ts`                                   |
+| `docTools`         | `boolean`          | `true`             | Auto arg extraction                                               |
+| `liteMode`         | `boolean`          | `false`            | Mock default UI deps (use with `@storybook/react-native-ui-lite`) |
+| `websockets`       | `'auto' \| object` | `undefined`        | `'auto'` detects LAN IP, or `{ port: 7007, host: 'localhost' }`   |
+| `experimental_mcp` | `boolean`          | `false`            | Enable experimental MCP endpoint (`/mcp`) for AI tooling (v10.3+) |
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Writing Stories" icon="pen" href="/concepts/writing-stories">
+    Learn how to write your first story
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration/metro-config">
+    Explore configuration options
+  </Card>
+</CardGroup>

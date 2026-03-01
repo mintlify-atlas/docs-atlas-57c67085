@@ -1,0 +1,98 @@
+---
+title: Migration from v8 to v9
+description: Guide for migrating from Storybook React Native v8 to v9
+---
+
+This guide will help you migrate from Storybook React Native version 8 to version 9.
+
+## Migration Steps
+
+<Steps>
+
+### Update Storybook dependencies to 9.x
+
+You need to update all Storybook dependencies to version 9.x. This includes:
+
+- `storybook` package
+- `@storybook/addon-ondevice-*` packages
+
+<Note>
+You can check the correct version by looking at the `peerDependencies`. Please refer to the [core Storybook migration guide](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md?#from-version-8x-to-900) for more details on the breaking changes of this package.
+</Note>
+
+### Update your `.storybook` folder
+
+For better compatibility with projects that includes both Storybook and Storybook React Native, the default configuration folder for Storybook React Native has been renamed from `.storybook/` to `.rnstorybook/`.
+
+<Warning>
+Rename your `.storybook` folder to `.rnstorybook` to avoid conflicts with web Storybook configuration.
+</Warning>
+
+Update any references to `.storybook` in your codebase:
+
+- Metro configuration files
+- Import paths in your app
+- Package.json scripts
+
+### Regenerate your requires file
+
+Regenerate your `.rnstorybook/storybook.requires.ts` file by running:
+
+```bash
+yarn storybook-generate
+```
+
+</Steps>
+
+## What Changed
+
+The main changes in v9 are:
+
+1. **Configuration folder renamed**: `.storybook/` → `.rnstorybook/`
+   - This prevents conflicts when running both web and React Native Storybook in the same project
+   - You may need to update your metro config `configPath` option to point to `.rnstorybook`
+
+2. **Storybook core updated to v9**: The core `storybook` package has been updated to version 9
+   - See the [Storybook v9 migration guide](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md?#from-version-8x-to-900) for core changes
+
+3. **Addon packages updated**: All `@storybook/addon-ondevice-*` packages need to be updated to v9
+
+## Example Configuration Updates
+
+If you have a metro config that references the Storybook config path, update it:
+
+**Before:**
+
+```js
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+module.exports = withStorybook(defaultConfig, {
+  enabled: true,
+  configPath: path.resolve(__dirname, './.storybook'), // Old path
+});
+```
+
+**After:**
+
+```js
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+module.exports = withStorybook(defaultConfig, {
+  enabled: true,
+  configPath: path.resolve(__dirname, './.rnstorybook'), // New path
+});
+```
+
+Update your app entry point if needed:
+
+**Before:**
+
+```tsx
+import StorybookUI from './.storybook';
+```
+
+**After:**
+
+```tsx
+import StorybookUI from './.rnstorybook';
+```

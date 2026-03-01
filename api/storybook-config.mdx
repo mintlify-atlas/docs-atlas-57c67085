@@ -1,0 +1,137 @@
+---
+title: 'StorybookConfig'
+description: 'Configuration interface for Storybook React Native'
+---
+
+The `StorybookConfig` interface defines the configuration options for your Storybook React Native setup. This is typically exported from `.storybook/main.ts` or `.storybook/main.js`.
+
+## Interface Definition
+
+```typescript
+interface StorybookConfig {
+  stories: StorybookConfigBase['stories'];
+  addons: Array<string | { name: string; options?: Record<string, any> }>;
+  reactNative?: ReactNativeOptions;
+  features?: Features;
+  framework?: '@storybook/react-native';
+}
+```
+
+## Properties
+
+<ParamField path="stories" type="string[] | StoriesSpecifier[]" required>
+  Array of glob patterns or story specifiers that define where your story files are located.
+  
+  <Expandable title="Example">
+  ```typescript
+  stories: [
+    '../components/**/*.stories.?(ts|tsx|js|jsx)',
+    '../other_components/**/*.stories.?(ts|tsx|js|jsx)'
+  ]
+  ```
+  </Expandable>
+</ParamField>
+
+<ParamField path="addons" type="Array<string | { name: string; options?: Record<string, any> }>" required>
+  List of Storybook addons to enable. Can be addon package names or objects with name and options.
+  
+  <Expandable title="Example">
+  ```typescript
+  addons: [
+    '@storybook/addon-ondevice-controls',
+    '@storybook/addon-ondevice-actions',
+    {
+      name: '@storybook/addon-ondevice-backgrounds',
+      options: {
+        values: [
+          { name: 'light', value: '#F8F8F8' },
+          { name: 'dark', value: '#333333' }
+        ]
+      }
+    }
+  ]
+  ```
+  </Expandable>
+</ParamField>
+
+<ParamField path="reactNative" type="ReactNativeOptions">
+  React Native-specific configuration options.
+  
+  <Expandable title="Properties">
+    <ResponseField name="playFn" type="boolean">
+      Enable play function support. Note that play functions are not yet fully supported on native.
+      
+      Default: `false`
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="features" type="Features">
+  Feature flags to enable experimental or optional features.
+  
+  <Expandable title="Properties">
+    <ResponseField name="ondeviceBackgrounds" type="boolean">
+      Enable the built-in on-device backgrounds addon panel.
+      
+      Default: `false`
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="framework" type="'@storybook/react-native'">
+  Specifies the Storybook framework being used. Should be set to `'@storybook/react-native'`.
+</ParamField>
+
+## Complete Example
+
+```typescript title=".storybook/main.ts"
+import type { StorybookConfig } from '@storybook/react-native';
+
+const config: StorybookConfig = {
+  stories: [
+    '../components/**/*.stories.?(ts|tsx|js|jsx)',
+  ],
+  addons: [
+    '@storybook/addon-ondevice-controls',
+    '@storybook/addon-ondevice-actions',
+    '@storybook/addon-ondevice-backgrounds',
+    '@storybook/addon-ondevice-notes',
+  ],
+  framework: '@storybook/react-native',
+  features: {
+    ondeviceBackgrounds: true,
+  },
+  reactNative: {
+    playFn: false,
+  },
+};
+
+export default config;
+```
+
+## Related Types
+
+### ReactNativeOptions
+
+```typescript
+interface ReactNativeOptions {
+  /**
+   * Note that this is for future and play functions are not yet fully supported on native.
+   */
+  playFn?: boolean;
+}
+```
+
+### Features
+
+```typescript
+interface Features {
+  /** Enable the built-in on-device backgrounds addon panel. */
+  ondeviceBackgrounds?: boolean;
+}
+```
+
+## See Also
+
+- [Preview Configuration](/api/types#preview) - Configure global decorators, parameters, and more
+- [Start Function](/api/start) - Initialize Storybook with your configuration

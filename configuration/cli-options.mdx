@@ -1,0 +1,315 @@
+---
+title: CLI Options
+description: Command-line tools for generating Storybook files
+---
+
+Storybook for React Native provides a CLI tool for generating the `storybook.requires` file that contains your story imports.
+
+## sb-rn-get-stories
+
+Generates the `storybook.requires` file by scanning your configured stories and creating the necessary imports.
+
+### Usage
+
+```bash
+sb-rn-get-stories [options]
+```
+
+### Options
+
+<ParamField path="-c, --config-path" type="string" default="./.rnstorybook">
+  The path to your config folder relative to your project directory.
+
+  This folder should contain your `main.ts` and `preview.ts` files.
+
+  ```bash
+  sb-rn-get-stories --config-path ./.storybook
+  ```
+</ParamField>
+
+<ParamField path="-j, --use-js" type="boolean" default="false">
+  Use a JavaScript file for `storybook.requires` instead of TypeScript.
+
+  When enabled, generates `storybook.requires.js` instead of `storybook.requires.ts`.
+
+  ```bash
+  sb-rn-get-stories --use-js
+  ```
+</ParamField>
+
+<ParamField path="-D, --no-doc-tools" type="boolean" default="false">
+  Do not include doc tools in the `storybook.requires` file.
+
+  Doc tools provide additional documentation features like component metadata extraction.
+
+  ```bash
+  sb-rn-get-stories --no-doc-tools
+  ```
+</ParamField>
+
+<ParamField path="-w, --host" type="string" default="undefined">
+  Host for WebSocket connections.
+
+  The value `'auto'` tells Storybook to use your local IP address.
+
+  ```bash
+  sb-rn-get-stories --host auto
+  ```
+
+  ```bash
+  sb-rn-get-stories --host 192.168.1.100
+  ```
+
+  <Note>
+    When `--host` is provided, the WebSocket configuration is injected into the generated `storybook.requires` file.
+  </Note>
+</ParamField>
+
+<ParamField path="-p, --port" type="number" default="undefined">
+  Port for WebSocket connections.
+
+  ```bash
+  sb-rn-get-stories --port 7007
+  ```
+
+  Must be a valid port number (integer).
+
+  <Note>
+    The `--port` option must be used with `--host` to enable WebSocket configuration.
+  </Note>
+</ParamField>
+
+## Examples
+
+### Basic Generation
+
+Generate the requires file with default settings:
+
+```bash
+sb-rn-get-stories
+```
+
+This creates `.rnstorybook/storybook.requires.ts` by scanning the stories configured in `.rnstorybook/main.ts`.
+
+### Custom Config Path
+
+Use a different config directory:
+
+```bash
+sb-rn-get-stories --config-path ./.storybook
+```
+
+### JavaScript Output
+
+Generate a JavaScript file instead of TypeScript:
+
+```bash
+sb-rn-get-stories --use-js
+```
+
+Creates `.rnstorybook/storybook.requires.js`.
+
+### With WebSockets
+
+Generate with WebSocket configuration:
+
+```bash
+sb-rn-get-stories --host auto --port 7007
+```
+
+The generated file will include:
+
+```typescript
+globalThis.STORYBOOK_WEBSOCKET = {
+  host: '192.168.1.100', // Your local IP
+  port: 7007,
+};
+```
+
+### Without Doc Tools
+
+Exclude doc tools to reduce bundle size:
+
+```bash
+sb-rn-get-stories --no-doc-tools
+```
+
+### Complete Example
+
+```bash
+sb-rn-get-stories \
+  --config-path ./.storybook \
+  --use-js \
+  --host auto \
+  --port 7007
+```
+
+## Generated File Structure
+
+The `storybook.requires` file contains:
+
+1. **WebSocket Configuration** (if provided):
+   ```typescript
+   globalThis.STORYBOOK_WEBSOCKET = {
+     host: 'localhost',
+     port: 7007,
+   };
+   ```
+
+2. **Story Imports**:
+   ```typescript
+   const getStories = () => {
+     return {
+       './components/Button.stories.tsx': require('../components/Button.stories.tsx'),
+       './components/Input.stories.tsx': require('../components/Input.stories.tsx'),
+     };
+   };
+   ```
+
+3. **Configuration Exports**:
+   ```typescript
+   export { getStories };
+   ```
+
+## Integration with Metro
+
+<Note>
+  You typically don't need to run this command manually. The `withStorybook` Metro wrapper automatically generates the file during bundling.
+</Note>
+
+The CLI is useful for:
+- **CI/CD pipelines**: Pre-generate the requires file before building
+- **Version control**: Commit the generated file to track changes
+- **Debugging**: Manually regenerate the file to troubleshoot issues
+
+### Manual Regeneration
+
+If you need to manually regenerate the file:
+
+```bash
+# Using npm
+npm run sb-rn-get-stories
+
+# Using yarn
+yarn sb-rn-get-stories
+
+# Using pnpm
+pnpm sb-rn-get-stories
+```
+
+Add a script to your `package.json`:
+
+```json package.json
+{
+  "scripts": {
+    "storybook-generate": "sb-rn-get-stories"
+  }
+}
+```
+
+## npm Scripts
+
+Typical npm scripts for Storybook development:
+
+```json package.json
+{
+  "scripts": {
+    "storybook": "sb-rn-get-stories --host auto --port 7007 && expo start",
+    "storybook-generate": "sb-rn-get-stories",
+    "build:storybook": "sb-rn-get-stories --no-doc-tools && expo build"
+  }
+}
+```
+
+## Error Handling
+
+### Invalid Port Number
+
+If you provide an invalid port:
+
+```bash
+sb-rn-get-stories --port invalid
+```
+
+Error:
+```
+Invalid port number: "invalid"
+```
+
+Port must be a valid integer between 1 and 65535.
+
+### Missing Config Directory
+
+If the config path doesn't exist:
+
+```bash
+sb-rn-get-stories --config-path ./.nonexistent
+```
+
+The command will fail with an error indicating the directory was not found.
+
+### No Stories Found
+
+If no stories match your configuration:
+
+```bash
+sb-rn-get-stories
+```
+
+Error:
+```
+No stories found
+```
+
+Check your `main.ts` `stories` configuration to ensure the globs match your story files.
+
+## Programmatic API
+
+You can also use the generate function programmatically:
+
+```javascript
+const { generate } = require('@storybook/react-native/scripts/generate');
+
+await generate({
+  configPath: './.rnstorybook',
+  useJs: false,
+  docTools: true,
+  host: 'auto',
+  port: 7007,
+});
+```
+
+This is useful for custom build scripts or tooling.
+
+## Watch Mode
+
+<Note>
+  The CLI does not have a built-in watch mode. The `withStorybook` Metro wrapper automatically regenerates the file when your stories change.
+</Note>
+
+For manual watch mode, use a file watcher:
+
+```bash
+# Using nodemon
+nodemon --watch 'components/**/*.stories.*' \
+  --exec 'sb-rn-get-stories'
+```
+
+## TypeScript Support
+
+The generated `.ts` file has full TypeScript support:
+
+```typescript storybook.requires.ts
+interface StoryExports {
+  default: any;
+  [key: string]: any;
+}
+
+type StoriesMap = Record<string, StoryExports>;
+
+const getStories = (): StoriesMap => {
+  // Generated story imports
+};
+
+export { getStories };
+```

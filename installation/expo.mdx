@@ -1,0 +1,144 @@
+---
+title: Expo Setup
+description: Set up Storybook in an Expo project without Expo Router
+---
+
+This guide covers setting up Storybook in Expo projects that do not use Expo Router.
+
+<Note>
+If you're using **Expo Router** for file-based navigation, follow the [Expo Router Setup](/installation/expo-router) guide instead.
+</Note>
+
+## Installation
+
+<Steps>
+  <Step title="Run CLI Init">
+    Use the Storybook CLI to initialize Storybook in your project:
+
+    <CodeGroup>
+      ```bash npm
+      npm create storybook -- --type react_native --yes
+      ```
+
+      ```bash yarn
+      yarn create storybook --type react_native --yes
+      ```
+
+      ```bash pnpm
+      pnpm create storybook --type react_native --yes
+      ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Install Dependencies">
+    Storybook's default UI depends on `react-native-reanimated` and `react-native-worklets`. If they're not already installed:
+
+    <CodeGroup>
+      ```bash npm
+      npx expo install --fix react-native-reanimated react-native-worklets
+      ```
+
+      ```bash yarn
+      npx expo install --fix react-native-reanimated react-native-worklets
+      ```
+
+      ```bash pnpm
+      npx expo install --fix react-native-reanimated react-native-worklets
+      ```
+    </CodeGroup>
+
+    <Note>
+    Expo handles the babel plugin configuration automatically.
+    </Note>
+  </Step>
+
+  <Step title="Configure Metro">
+    Generate a metro config file if you don't have one:
+
+    ```bash
+    npx expo@latest customize metro.config.js
+    ```
+
+    Wrap your config with `withStorybook`, using `EXPO_PUBLIC_STORYBOOK_ENABLED` to control inclusion:
+
+    ```js metro.config.js
+    const { getDefaultConfig } = require('expo/metro-config');
+    const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+    /** @type {import('expo/metro-config').MetroConfig} */
+    const config = getDefaultConfig(__dirname);
+
+    module.exports = withStorybook(config, {
+      enabled: process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true',
+    });
+    ```
+
+    <Note>
+    Chain with other wrappers if needed: `withStorybook(withNativeWind(config), { ... })`
+    </Note>
+  </Step>
+
+  <Step title="Create Entrypoint">
+    Conditionally render Storybook based on the environment variable. Since `withStorybook` replaces Storybook imports with empty modules when disabled, you can safely import Storybook at the top level:
+
+    ```tsx App.tsx
+    import StorybookUI from './.rnstorybook';
+
+    const isStorybook = process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true';
+
+    export default function App() {
+      if (isStorybook) {
+        return <StorybookUI />;
+      }
+
+      // Your existing app code here
+      return (
+        // ...
+      );
+    }
+    ```
+  </Step>
+
+  <Step title="Add NPM Scripts">
+    Add convenience scripts to your `package.json`:
+
+    ```json package.json
+    {
+      "scripts": {
+        "storybook": "EXPO_PUBLIC_STORYBOOK_ENABLED='true' expo start",
+        "storybook:ios": "EXPO_PUBLIC_STORYBOOK_ENABLED='true' expo start --ios",
+        "storybook:android": "EXPO_PUBLIC_STORYBOOK_ENABLED='true' expo start --android"
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Run Storybook">
+    Start your app with Storybook enabled:
+
+    <CodeGroup>
+      ```bash npm
+      npm run storybook
+      ```
+
+      ```bash yarn
+      yarn storybook
+      ```
+
+      ```bash pnpm
+      pnpm storybook
+      ```
+    </CodeGroup>
+  </Step>
+</Steps>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Writing Stories" icon="pen" href="/concepts/writing-stories">
+    Learn how to write your first story
+  </Card>
+  <Card title="Metro Configuration" icon="gear" href="/configuration/metro-config">
+    Explore advanced Metro config options
+  </Card>
+</CardGroup>

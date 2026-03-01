@@ -1,0 +1,243 @@
+---
+title: Storybook for React Native
+description: Design and develop React Native components in isolation without running your full app
+---
+
+<img
+  className="block"
+  src="/images/storybook-hero.png"
+  alt="Storybook for React Native"
+/>
+
+## What is Storybook for React Native?
+
+Storybook for React Native allows you to build, test, and showcase individual React Native components outside of your main application. Develop UI components in isolation, iterate faster, and create a living component library for your team.
+
+<CardGroup cols={2}>
+  <Card
+    title="Quick setup"
+    icon="rocket"
+    href="/quickstart"
+  >
+    Get a working Storybook instance in under 5 minutes
+  </Card>
+  <Card
+    title="Write stories"
+    icon="book"
+    href="/concepts/writing-stories"
+  >
+    Learn Component Story Format (CSF) syntax
+  </Card>
+  <Card
+    title="Explore addons"
+    icon="puzzle-piece"
+    href="/addons/overview"
+  >
+    Enhance your workflow with controls, actions, and more
+  </Card>
+  <Card
+    title="Testing"
+    icon="vial"
+    href="/guides/portable-stories"
+  >
+    Reuse stories in unit tests with portable stories
+  </Card>
+</CardGroup>
+
+## Key features
+
+### On-device UI
+
+Storybook runs directly on your iOS or Android device with a native UI built with React Native. Browse components, adjust props, and test different states without touching code.
+
+<CodeGroup>
+```tsx Button.stories.tsx
+import type { Meta, StoryObj } from '@storybook/react-native';
+import { Button } from './Button';
+
+const meta = {
+  component: Button,
+} satisfies Meta<typeof Button>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Primary: Story = {
+  args: {
+    title: 'Sign In',
+  },
+};
+
+export const Secondary: Story = {
+  args: {
+    title: 'Create Account',
+    variant: 'secondary',
+  },
+};
+```
+
+```tsx Button.tsx
+import React from 'react';
+import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+
+export interface ButtonProps {
+  title: string;
+  onPress?: () => void;
+  variant?: 'primary' | 'secondary';
+}
+
+export const Button: React.FC<ButtonProps> = ({
+  title,
+  onPress,
+  variant = 'primary',
+}) => {
+  return (
+    <TouchableOpacity
+      style={[styles.button, styles[variant]]}
+      onPress={onPress}
+    >
+      <Text style={[styles.text, styles[`${variant}Text`]]}>
+        {title}
+      </Text>
+    </TouchableOpacity>
+  );
+};
+
+const styles = StyleSheet.create({
+  button: {
+    padding: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  primary: { backgroundColor: '#007AFF' },
+  secondary: { 
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#007AFF'
+  },
+  text: { fontSize: 16, fontWeight: '600' },
+  primaryText: { color: 'white' },
+  secondaryText: { color: '#007AFF' },
+});
+```
+</CodeGroup>
+
+### Interactive controls
+
+Adjust component props in real-time using the controls addon. Change text, colors, numbers, dates, and more without editing code.
+
+<Tip>
+  Controls work seamlessly with TypeScript — your component props automatically generate interactive controls.
+</Tip>
+
+### Component Story Format
+
+Write stories using CSF (Component Story Format), an open standard based on ES modules. Stories are simply objects that describe how to render your component.
+
+### Portable stories
+
+Reuse your stories in unit tests with Jest, Vitest, or other test runners. Write stories once and test them anywhere.
+
+### Powerful addons
+
+Extend Storybook with addons designed specifically for React Native:
+
+- **Controls** — Edit component props interactively
+- **Actions** — Log and inspect event handlers
+- **Backgrounds** — Test components against different backgrounds
+- **Notes** — Add markdown documentation to stories
+
+## Platform support
+
+Storybook for React Native works with:
+
+<CardGroup cols={3}>
+  <Card title="Expo" icon="e">
+    Full support for Expo SDK 47+
+  </Card>
+  <Card title="Expo Router" icon="route">
+    Dedicated route integration
+  </Card>
+  <Card title="React Native CLI" icon="react">
+    Standard React Native projects
+  </Card>
+  <Card title="Re.Pack" icon="webpack">
+    Webpack/Rspack bundler
+  </Card>
+  <Card title="iOS" icon="apple">
+    iOS 13.4 and above
+  </Card>
+  <Card title="Android" icon="android">
+    Android 5.0+
+  </Card>
+</CardGroup>
+
+## Requirements
+
+- React Native 0.72.0 or higher
+- Storybook 10 or higher
+- Node.js 20 or higher
+- `react-native-reanimated` 2.0+ (recommended)
+- `react-native-gesture-handler` 2.0+ (recommended)
+- `react-native-safe-area-context` (recommended)
+
+<Note>
+  Some UI dependencies are optional. For a minimal setup without animations, use lite mode to reduce bundle size.
+</Note>
+
+## How it works
+
+Storybook for React Native uses Metro (or Re.Pack) to bundle your stories and generates a special entry point that renders the Storybook UI. The `withStorybook` metro wrapper:
+
+1. Enables dynamic story imports using `require.context`
+2. Automatically generates `storybook.requires.ts` with all your stories
+3. Optionally starts a WebSocket server for remote control
+4. Can be toggled on/off for production builds
+
+```js metro.config.js
+const { getDefaultConfig } = require('expo/metro-config');
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+const config = getDefaultConfig(__dirname);
+
+module.exports = withStorybook(config, {
+  enabled: process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true',
+});
+```
+
+## Next steps
+
+<Steps>
+  <Step title="Install Storybook">
+    Follow our [quickstart guide](/quickstart) to install Storybook in your project
+  </Step>
+  <Step title="Write your first story">
+    Learn how to write stories using [Component Story Format](/concepts/writing-stories)
+  </Step>
+  <Step title="Add interactivity">
+    Use [addons](/addons/overview) to make your stories interactive and useful
+  </Step>
+  <Step title="Test your components">
+    Set up [portable stories](/guides/portable-stories) for component testing
+  </Step>
+</Steps>
+
+## Community and support
+
+<CardGroup cols={2}>
+  <Card
+    title="GitHub"
+    icon="github"
+    href="https://github.com/storybookjs/react-native"
+  >
+    Report issues and contribute to the project
+  </Card>
+  <Card
+    title="Discord"
+    icon="discord"
+    href="https://discord.gg/sMFvFsG"
+  >
+    Join the #react-native channel for help and discussion
+  </Card>
+</CardGroup>

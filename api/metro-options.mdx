@@ -1,0 +1,234 @@
+---
+title: Metro Configuration Options
+description: Configuration options for withStorybook Metro integration
+---
+
+Configuration options that can be passed to the `withStorybook()` function to customize Storybook's Metro integration.
+
+## Interface
+
+```typescript
+interface WithStorybookOptions {
+  configPath?: string;
+  websockets?: WebsocketsOptions | 'auto';
+  useJs?: boolean;
+  enabled?: boolean;
+  docTools?: boolean;
+  liteMode?: boolean;
+  experimental_mcp?: boolean;
+}
+```
+
+## Options
+
+<ParamField path="configPath" type="string" default="'./.rnstorybook'">
+  The path to the Storybook config folder. This is where your `main.js/ts` and `preview.js/ts` files are located.
+
+  ```javascript
+  module.exports = withStorybook(config, {
+    configPath: path.resolve(__dirname, './.rnstorybook'),
+  });
+  ```
+</ParamField>
+
+<ParamField path="enabled" type="boolean" default={true}>
+  If `false`, attempts to remove Storybook modules from the JavaScript bundle to reduce bundle size.
+
+  When `true`, enables Storybook metro configuration and generates the `storybook.requires` file. When `false`, removes all Storybook code from the bundle by replacing imports with empty modules.
+
+  Useful for conditionally including Storybook in development but excluding it from production builds:
+
+  ```javascript
+  module.exports = withStorybook(config, {
+    enabled: process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true',
+  });
+  ```
+</ParamField>
+
+<ParamField path="useJs" type="boolean" default={false}>
+  Whether to use JavaScript files for Storybook configuration instead of TypeScript.
+
+  When `true`, generates `storybook.requires.js` instead of `storybook.requires.ts`.
+
+  ```javascript
+  module.exports = withStorybook(config, {
+    useJs: true,
+  });
+  ```
+</ParamField>
+
+<ParamField path="docTools" type="boolean" default={true}>
+  Whether to include doc tools in the `storybook.requires` file.
+
+  Doc tools provide additional documentation features and work with `babel-plugin-react-docgen-typescript`.
+
+  ```javascript
+  module.exports = withStorybook(config, {
+    docTools: true,
+  });
+  ```
+</ParamField>
+
+<ParamField path="liteMode" type="boolean" default={false}>
+  Whether to use lite mode for Storybook.
+
+  In lite mode, the default Storybook UI is mocked out so you don't need to install all its dependencies like `react-native-reanimated`. This is useful for reducing bundle size and dependencies.
+
+  Use this when using `@storybook/react-native-ui-lite` instead of `@storybook/react-native-ui`.
+
+  ```javascript
+  module.exports = withStorybook(config, {
+    liteMode: true,
+  });
+  ```
+</ParamField>
+
+<ParamField path="websockets" type="WebsocketsOptions | 'auto'">
+  WebSocket configuration for syncing Storybook instances or sending events to Storybook.
+
+  When provided, creates a WebSocket server for real-time communication. This allows you to sync up multiple devices to show the same story and arg values.
+
+  Use `'auto'` to automatically detect your LAN IP and inject host/port into the generated `storybook.requires` file.
+
+  See [WebSocket Options](#websocket-options) below for detailed configuration.
+
+  ```javascript
+  // Manual configuration
+  module.exports = withStorybook(config, {
+    websockets: {
+      port: 7007,
+      host: 'localhost',
+    },
+  });
+
+  // Auto-detect LAN IP
+  module.exports = withStorybook(config, {
+    websockets: 'auto',
+  });
+  ```
+</ParamField>
+
+<ParamField path="experimental_mcp" type="boolean" default={false}>
+  Whether to enable MCP (Model Context Protocol) server support.
+
+  When enabled, adds an `/mcp` endpoint to the channel server, allowing AI agents (Claude Code, Cursor, etc.) to query component documentation.
+
+  If websockets are disabled, MCP documentation tools still work but story selection is unavailable.
+
+  Available from v10.3 onwards.
+
+  ```javascript
+  module.exports = withStorybook(config, {
+    experimental_mcp: true,
+  });
+
+  // With websockets enabled
+  module.exports = withStorybook(config, {
+    websockets: { port: 7007 },
+    experimental_mcp: true,
+  });
+  ```
+</ParamField>
+
+## WebSocket Options
+
+```typescript
+interface WebsocketsOptions {
+  port?: number;
+  host?: string;
+}
+```
+
+<ParamField path="websockets.port" type="number" default={7007}>
+  The port WebSocket server will listen on.
+
+  ```javascript
+  module.exports = withStorybook(config, {
+    websockets: {
+      port: 8080,
+    },
+  });
+  ```
+</ParamField>
+
+<ParamField path="websockets.host" type="string" default="'localhost'">
+  The host WebSocket server will bind to.
+
+  When using `'auto'` for the websockets option, the host is automatically detected and set to `undefined` (allowing connections from any interface).
+
+  ```javascript
+  module.exports = withStorybook(config, {
+    websockets: {
+      host: '0.0.0.0',
+      port: 7007,
+    },
+  });
+  ```
+</ParamField>
+
+## Examples
+
+### Minimal Configuration
+
+```javascript
+const { getDefaultConfig } = require('expo/metro-config');
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+const config = getDefaultConfig(__dirname);
+module.exports = withStorybook(config);
+```
+
+### Full Configuration
+
+```javascript
+const { getDefaultConfig } = require('expo/metro-config');
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+const path = require('path');
+
+const config = getDefaultConfig(__dirname);
+
+module.exports = withStorybook(config, {
+  enabled: process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true',
+  configPath: path.resolve(__dirname, './.rnstorybook'),
+  useJs: false,
+  docTools: true,
+  liteMode: false,
+  websockets: {
+    port: 7007,
+    host: 'localhost',
+  },
+  experimental_mcp: true,
+});
+```
+
+### Production Build (Disabled)
+
+```javascript
+const { getDefaultConfig } = require('expo/metro-config');
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+const config = getDefaultConfig(__dirname);
+
+module.exports = withStorybook(config, {
+  enabled: process.env.NODE_ENV !== 'production',
+});
+```
+
+### Lite Mode (Reduced Dependencies)
+
+```javascript
+const { getDefaultConfig } = require('expo/metro-config');
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
+
+const config = getDefaultConfig(__dirname);
+
+module.exports = withStorybook(config, {
+  liteMode: true,
+  docTools: false,
+});
+```
+
+## Related
+
+- [withStorybook()](/api/with-storybook) - Main Metro wrapper function
+- [Getting Started](/intro/getting-started) - Setup guide

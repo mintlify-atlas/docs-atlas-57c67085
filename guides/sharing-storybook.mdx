@@ -1,0 +1,355 @@
+---
+title: Sharing and Deploying Storybook
+description: Share your Storybook with team members via TestFlight, Play Store, and web deployment
+---
+
+# Sharing and Deploying Storybook
+
+Storybook is excellent for gathering feedback and ensuring components work correctly across platforms. This guide shows how to share your Storybook with team members.
+
+## iOS Distribution via TestFlight
+
+TestFlight enables sharing with up to 10,000 internal testers without rebuilding for each new team member.
+
+### Why TestFlight?
+
+Traditional ad hoc provisioning requires:
+- Rebuilding for each new team member
+- Devices in developer mode
+- Manual UDID registration
+
+TestFlight eliminates these requirements by using App Store distribution.
+
+<Note>
+Create a **separate app** in App Store Connect specifically for Storybook preview builds. This app won't ship to the App Store.
+</Note>
+
+### Setup Guide
+
+<Steps>
+  <Step title="Create a new Expo app (if needed)">
+    ```bash
+    npx create-expo-app --template expo-template-storybook@next AwesomeStorybook
+    cd AwesomeStorybook
+    ```
+  </Step>
+
+  <Step title="Configure EAS">
+    Install EAS CLI and initialize the project:
+
+    ```bash
+    npm install -g eas-cli
+    eas login
+    eas init
+    eas build:configure -p all
+    eas update:configure
+    ```
+  </Step>
+
+  <Step title="Configure eas.json for Storybook builds">
+    Add a `storybook` build profile:
+
+    ```json
+    {
+      "build": {
+        "storybook": {
+          "distribution": "store",
+          "channel": "storybook",
+          "autoIncrement": true,
+          "ios": {
+            "simulator": false
+          },
+          "env": {
+            "EXPO_PUBLIC_ENVIRONMENT": "storybook",
+            "EXPO_PUBLIC_STORYBOOK_ENABLED": "true"
+          }
+        }
+      },
+      "submit": {
+        "storybook": {
+          "ios": {
+            "bundleIdentifier": "com.example.myapp-storybook",
+            "appName": "My App Storybook"
+          }
+        }
+      }
+    }
+    ```
+
+    <Tip>
+    Replace `com.example.myapp-storybook` with your own bundle identifier. Use a different identifier than your production app.
+    </Tip>
+  </Step>
+
+  <Step title="Create app.config.ts">
+    Dynamically set bundle identifier based on environment:
+
+    ```ts
+    // app.config.ts
+    import { type ExpoConfig, ConfigContext } from 'expo/config';
+
+    function getBundleIdentifier() {
+      const isStorybook = process.env.EXPO_PUBLIC_ENVIRONMENT === 'storybook';
+
+      if (isStorybook) {
+        return 'com.example.myapp.storybook';
+      }
+
+      return 'com.example.myapp';
+    }
+
+    function config({ config }: ConfigContext): Partial<ExpoConfig> {
+      return {
+        // Config from app.json
+        ...config,
+        ios: {
+          ...config.ios,
+          bundleIdentifier: getBundleIdentifier(),
+          infoPlist: {
+            ...config.ios?.infoPlist,
+            ITSAppUsesNonExemptEncryption: false,
+          },
+        },
+      };
+    }
+
+    export default config;
+    ```
+  </Step>
+
+  <Step title="Build and submit to TestFlight">
+    ```bash
+    eas build -p ios --submit --profile storybook
+    ```
+
+    You'll receive an email when the app is ready for TestFlight distribution.
+  </Step>
+
+  <Step title="Invite testers">
+    In App Store Connect:
+    1. Navigate to TestFlight
+    2. Add internal or external testers
+    3. Testers receive email invitations
+    4. They can install via the TestFlight app
+  </Step>
+</Steps>
+
+### Updating Storybook via OTA
+
+After initial TestFlight distribution, push updates without rebuilding:
+
+```bash
+# Make changes to your stories
+eas update --branch storybook --message "Updated Button component"
+```
+
+Users get updates on next app launch.
+
+## Android Distribution
+
+### Internal Testing (Play Store)
+
+<Steps>
+  <Step title="Update eas.json">
+    Same configuration as iOS, but ensure Android package name is set:
+
+    ```json
+    {
+      "submit": {
+        "storybook": {
+          "android": {
+            "applicationId": "com.example.myapp.storybook"
+          }
+        }
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Update app.config.ts">
+    Add Android package configuration:
+
+    ```ts
+    function config({ config }: ConfigContext): Partial<ExpoConfig> {
+      return {
+        ...config,
+        android: {
+          ...config.android,
+          package: getBundleIdentifier(),
+        },
+      };
+    }
+    ```
+  </Step>
+
+  <Step title="Build and submit">
+    ```bash
+    eas build -p android --submit --profile storybook
+    ```
+  </Step>
+</Steps>
+
+### APK Distribution (Internal Sharing)
+
+For teams not using Play Store:
+
+```json
+{
+  "build": {
+    "storybook-internal": {
+      "extends": "storybook",
+      "distribution": "internal",
+      "android": { "buildType": "apk" }
+    }
+  }
+}
+```
+
+Build the APK:
+
+```bash
+eas build -p android --profile storybook-internal
+```
+
+Share the download link from the EAS build page:
+
+<img src="https://github.com/user-attachments/assets/cdc3a11b-2422-4378-be2b-1f9233283c4b" alt="Android APK download" />
+
+## Web Deployment
+
+Storybook UI is compatible with React Native Web. Deploy to the web for easy access:
+
+<Steps>
+  <Step title="Build for web">
+    ```bash
+    EXPO_PUBLIC_ENVIRONMENT=storybook npx expo export --platform web
+    ```
+
+    This generates static files in `dist/`.
+  </Step>
+
+  <Step title="Deploy with EAS">
+    ```bash
+    eas deploy
+    ```
+
+    Expo provides a hosted URL for your Storybook.
+  </Step>
+
+  <Step title="Access your Storybook">
+    Visit the URL provided by EAS (e.g., `https://yourproject--hash.expo.app/`).
+  </Step>
+</Steps>
+
+<Tip>
+Example web deployment: [https://sharestorybook--qclgxuc645.expo.app/](https://sharestorybook--qclgxuc645.expo.app/)
+</Tip>
+
+### Alternative Web Hosting
+
+<Tabs>
+  <Tab title="Netlify">
+    ```bash
+    # Build
+    EXPO_PUBLIC_ENVIRONMENT=storybook npx expo export --platform web
+
+    # Deploy
+    netlify deploy --dir=dist --prod
+    ```
+  </Tab>
+
+  <Tab title="Vercel">
+    ```bash
+    # Build
+    EXPO_PUBLIC_ENVIRONMENT=storybook npx expo export --platform web
+
+    # Deploy
+    vercel --prod
+    ```
+  </Tab>
+
+  <Tab title="GitHub Pages">
+    ```bash
+    # Build with base path
+    EXPO_PUBLIC_ENVIRONMENT=storybook npx expo export --platform web
+
+    # Deploy to gh-pages branch
+    npx gh-pages -d dist
+    ```
+  </Tab>
+</Tabs>
+
+## CI/CD Integration
+
+Automate builds and deployments:
+
+### GitHub Actions Example
+
+```yaml
+name: Deploy Storybook
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 18
+      
+      - name: Install dependencies
+        run: npm install
+      
+      - name: Build Storybook for web
+        run: EXPO_PUBLIC_ENVIRONMENT=storybook npx expo export --platform web
+      
+      - name: Deploy to EAS
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: eas deploy
+```
+
+## Best Practices
+
+<Tip>
+**Separate Bundle Identifiers**: Always use different bundle identifiers/package names for Storybook preview builds vs. production apps.
+</Tip>
+
+<Tip>
+**Version Control**: Use EAS channels (`storybook`, `production`) to manage different build variants.
+</Tip>
+
+<Tip>
+**OTA Updates**: Leverage EAS Updates for quick iterations without rebuilding native binaries.
+</Tip>
+
+<Note>
+**Environment Variables**: Use `EXPO_PUBLIC_STORYBOOK_ENABLED` to toggle Storybook on/off. Combine with Metro's `enabled` option to exclude Storybook from production bundles.
+</Note>
+
+## Troubleshooting
+
+### TestFlight Build Missing
+
+- Verify bundle identifier is unique and registered in App Store Connect
+- Check that `ITSAppUsesNonExemptEncryption: false` is set in `infoPlist`
+- Review build logs in EAS dashboard
+
+### Web Build Fails
+
+- Ensure all dependencies are React Native Web compatible
+- Check for native-only code in stories (use platform-specific files if needed)
+- Verify Metro config doesn't interfere with web builds
+
+### OTA Updates Not Appearing
+
+- Confirm app and update are on the same channel
+- Check update message in EAS dashboard
+- Force close and reopen the app
+- Verify `runtimeVersion` policy in `eas.json`

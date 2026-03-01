@@ -1,0 +1,203 @@
+---
+title: Migration from v9 to v10
+description: Guide for migrating from Storybook React Native v9 to v10
+---
+
+Version 10 brings Storybook React Native in sync with Storybook core v10, introducing improved Metro configuration and a simplified API.
+
+## Migration Steps
+
+<Steps>
+
+### Update Storybook dependencies to 10.x
+
+You need to update all Storybook dependencies to version 10.x. This includes:
+
+- `storybook` package (core)
+- `@storybook/react` package
+- `@storybook/react-native` package
+- All `@storybook/addon-ondevice-*` packages
+
+<Note>
+You can check the correct version by looking at the `peerDependencies`. Please refer to the [core Storybook migration guide](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#from-version-9x-to-1000) for more details on the breaking changes in Storybook core v10.
+</Note>
+
+Example package.json after upgrade:
+
+```json
+{
+  "devDependencies": {
+    "@storybook/react-native": "^10.0.0",
+    "@storybook/react": "^10.0.0",
+    "@storybook/addon-ondevice-controls": "^10.0.0",
+    "@storybook/addon-ondevice-actions": "^10.0.0",
+    "@storybook/addon-ondevice-backgrounds": "^10.0.0",
+    "@storybook/addon-ondevice-notes": "^10.0.0",
+    "storybook": "^10.0.0"
+  }
+}
+```
+
+### Update your metro config
+
+The `withStorybook` metro wrapper has been significantly simplified in v10. The key changes are:
+
+1. **BREAKING: Named import required** - `withStorybook` is now a named export instead of a default export
+2. **Import path unified** - In v9, `withStorybookConfig` (from `metro/withStorybookConfig`) was a preview of the simplified API. In v10, this is now the standard behavior when importing `withStorybook` from `metro/withStorybook`
+3. **`onDisabledRemoveStorybook` is removed** - When `enabled: false`, Storybook is automatically removed from the bundle (no separate flag needed)
+4. **Simpler defaults** - Works out of the box with sensible defaults
+
+<Warning>
+The `withStorybook` function is now a **named export**. You must use `const { withStorybook } = require(...)` instead of a default import.
+</Warning>
+
+**Before (v9):**
+
+If you were using the preview `withStorybookConfig` (recommended approach in v9):
+
+```js
+const { withStorybookConfig } = require('@storybook/react-native/metro/withStorybookConfig');
+
+module.exports = withStorybookConfig(defaultConfig);
+```
+
+Or if you were using `withStorybook` with the old API (default export):
+
+```js
+const withStorybook = require('@storybook/react-native/metro/withStorybook'); // ❌ Default export
+
+module.exports = withStorybook(defaultConfig, {
+  enabled: process.env.STORYBOOK_ENABLED === 'true',
+  onDisabledRemoveStorybook: true, // This option no longer exists in v10
+  configPath: path.resolve(__dirname, './.rnstorybook'),
+});
+```
+
+**After (v10):**
+
+```js
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook'); // ✅ Named export
+
+// Basic usage - works out of the box with defaults
+module.exports = withStorybook(defaultConfig);
+
+// Or with options
+module.exports = withStorybook(defaultConfig, {
+  // When false, automatically removes Storybook from bundle
+  enabled: process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true',
+  configPath: path.resolve(__dirname, './.rnstorybook'),
+});
+```
+
+**Key improvements:**
+
+- **BREAKING:** Must use named import: `const { withStorybook } = require(...)` instead of default import
+- `withStorybookConfig` functionality is now the default behavior of `withStorybook`
+- When `enabled: false`, Storybook packages are automatically stubbed out (no need for `onDisabledRemoveStorybook`)
+- Default `configPath` is `./.rnstorybook`
+
+### Simplify your App.tsx (or Expo Router routes)
+
+In v10, you can now directly import and export Storybook without worrying about bundle size or conditional imports. The metro config automatically handles everything.
+
+**Before (v9):**
+
+You couldn't safely import Storybook at the top level because it would be included in your production bundle, even when disabled. Then even if you used the onDisabledRemoveStorybook option you would still need to conditionally import Storybook in your app code to not cause a crash.
+
+```tsx
+// App.tsx
+let AppEntryPoint = App;
+
+if (process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true') {
+  // Conditional import to avoid bundling Storybook in production
+  AppEntryPoint = require('./.rnstorybook').default;
+}
+
+export default AppEntryPoint;
+```
+
+**After (v10):**
+
+Now you can safely import Storybook at the top level - metro will automatically remove it when `enabled: false`:
+
+```tsx
+// App.tsx
+import StorybookUI from './.rnstorybook'; // ✅ Safe! Metro stubs this out when enabled: false
+import { Text, View } from 'react-native';
+
+const isStorybook = process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true';
+
+// this could be your app entrypoint
+const AppComponent = () => {
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+      <Text>Hello World</Text>
+    </View>
+  );
+};
+
+export default function App() {
+  return isStorybook ? <StorybookUI /> : <AppComponent />;
+}
+```
+
+The key difference: the top-level `import` is now safe! Metro automatically stubs out the `.rnstorybook` import when `enabled: false`, removing all Storybook code from your production bundle.
+
+Or even simpler, with Expo Router, you can create a dedicated route and now not worry about conditional inline requires.
+
+```tsx
+// app/storybook.tsx
+export { default } from '../.rnstorybook';
+```
+
+**How it works:**
+
+The metro config (`enabled` flag) automatically handles bundle inclusion:
+
+- When `enabled: true` - Storybook is included in the bundle
+- When `enabled: false` - The `.rnstorybook` import is automatically stubbed out as an empty module, and all Storybook dependencies are removed
+
+**Key benefits:**
+
+- Import Storybook anywhere without bundle size concerns
+- Works seamlessly with Expo Router - just create a `/storybook` route
+- No more worrying about top-level imports bloating your production bundle
+- Metro handles all the complexity automatically
+
+### Regenerate your requires file
+
+After updating dependencies and configuration, regenerate your `.rnstorybook/storybook.requires.ts` file:
+
+```bash
+yarn storybook-generate
+```
+
+Or if you have the generate call in your metro config (recommended), just restart metro:
+
+```bash
+yarn start --reset-cache
+```
+
+</Steps>
+
+## Summary of Breaking Changes
+
+<Warning>
+Please review these breaking changes carefully before migrating.
+</Warning>
+
+1. **Metro config API changes:**
+   - **BREAKING:** `withStorybook` is now a named export - use `const { withStorybook } = require(...)` instead of default import
+   - `withStorybookConfig` from `metro/withStorybookConfig` is removed
+   - Use `withStorybook` from `metro/withStorybook` instead (the simplified API is now standard)
+   - `onDisabledRemoveStorybook` option removed (automatic when `enabled: false`)
+
+2. **Default config folder:**
+   - Confirmed as `./.rnstorybook` (to avoid conflicts with web Storybook)
+
+3. **Storybook core updated to v10:**
+   - See [Storybook v10 migration guide](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#from-version-9x-to-1000) for core breaking changes
+
+4. **Simplified app entry:**
+   - Custom switcher components no longer needed for bundle optimization
+   - Metro config handles conditional inclusion automatically
